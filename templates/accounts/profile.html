@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Profile Settings{% endblock %}
+{% block page_title %}Profile Settings{% endblock %}
+{% block content %}
+<div style="max-width:700px;">
+    <div class="glass-card" style="border-radius:20px;overflow:hidden;">
+        <!-- Profile header -->
+        <div style="background:linear-gradient(135deg,rgba(124,92,252,0.15),rgba(0,212,255,0.08));padding:32px;display:flex;align-items:center;gap:24px;border-bottom:1px solid rgba(255,255,255,0.06);">
+            <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#7c5cfc,#00d4ff);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:white;flex-shrink:0;box-shadow:0 0 20px rgba(124,92,252,0.4);">{{ user.initials }}</div>
+            <div>
+                <h2 style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;color:#e2e8f0;">{{ user.full_name }}</h2>
+                <p style="color:#64748b;font-size:0.85rem;">{{ user.email }}</p>
+                <div style="margin-top:6px;">
+                    {% if user.subscription_plan == 'pro' %}<span class="badge badge-purple"><i class="fas fa-crown"></i> Pro Plan</span>
+                    {% elif user.subscription_plan == 'enterprise' %}<span class="badge badge-yellow"><i class="fas fa-building"></i> Enterprise</span>
+                    {% else %}<span class="badge badge-gray">Free Plan</span>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div style="padding:32px;">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                    <div><label class="cf-label">First Name</label><input type="text" name="first_name" value="{{ user.first_name }}" class="cf-input" placeholder="John"></div>
+                    <div><label class="cf-label">Last Name</label><input type="text" name="last_name" value="{{ user.last_name }}" class="cf-input" placeholder="Doe"></div>
+                </div>
+                <div style="margin-bottom:16px;"><label class="cf-label">Email</label><input type="email" name="email" value="{{ user.email }}" class="cf-input"></div>
+                <div style="margin-bottom:16px;"><label class="cf-label">Job Title</label><input type="text" name="job_title" value="{{ user.job_title }}" class="cf-input" placeholder="e.g. Senior Software Engineer"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                    <div><label class="cf-label">Phone</label><input type="text" name="phone" value="{{ user.phone }}" class="cf-input" placeholder="+1 234 567 8900"></div>
+                    <div><label class="cf-label">Location</label><input type="text" name="location" value="{{ user.location }}" class="cf-input" placeholder="San Francisco, CA"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                    <div><label class="cf-label">LinkedIn URL</label><input type="url" name="linkedin_url" value="{{ user.linkedin_url }}" class="cf-input" placeholder="https://linkedin.com/in/..."></div>
+                    <div><label class="cf-label">GitHub URL</label><input type="url" name="github_url" value="{{ user.github_url }}" class="cf-input" placeholder="https://github.com/..."></div>
+                </div>
+                <div style="margin-bottom:24px;"><label class="cf-label">Bio</label><textarea name="bio" class="cf-input" rows="3" placeholder="Write a short professional bio...">{{ user.bio }}</textarea></div>
+                <button type="submit" class="btn-primary" style="padding:12px 28px;"><i class="fas fa-save"></i> Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;">
+        <div class="glass-card" style="border-radius:12px;padding:16px;text-align:center;">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:#7c5cfc;">{{ user.resumes.count }}</div>
+            <div style="font-size:0.75rem;color:#64748b;">Resumes</div>
+        </div>
+        <div class="glass-card" style="border-radius:12px;padding:16px;text-align:center;">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:#0ecb81;">{{ user.ats_reports.count }}</div>
+            <div style="font-size:0.75rem;color:#64748b;">ATS Scans</div>
+        </div>
+        <div class="glass-card" style="border-radius:12px;padding:16px;text-align:center;">
+            <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:#f59e0b;">{{ user.subscription_plan|title }}</div>
+            <div style="font-size:0.75rem;color:#64748b;">Plan</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

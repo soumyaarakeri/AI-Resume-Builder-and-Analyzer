@@ -1,0 +1,526 @@
+{% extends 'base.html' %}
+{% block title %}{{ resume.full_name }} — {{ resume.title }} | CareerForge{% endblock %}
+
+{% block extra_head %}
+<style>
+.detail-shell { display:grid; grid-template-columns:1fr 340px; gap:24px; max-width:1200px; margin:28px auto; padding:0 24px; }
+@media(max-width:900px){ .detail-shell { grid-template-columns:1fr; } }
+
+/* Resume preview */
+.resume-wrap { background:white; border-radius:10px; box-shadow:0 4px 32px rgba(0,0,0,.25); overflow:hidden; }
+
+/* Sidebar */
+.sidebar { display:flex; flex-direction:column; gap:14px; }
+.sidebar-card {
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;
+  padding:18px;
+}
+.sidebar-title {
+  font-family:'Syne',sans-serif;
+  font-size:.82rem;
+  font-weight:800;
+  color:#94a3b8;
+  text-transform:uppercase;
+  letter-spacing:.7px;
+  margin-bottom:14px;
+}
+.action-btn {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.07);
+  background:rgba(255,255,255,.04);
+  color:#cbd5e1;
+  font-size:.82rem;
+  font-weight:600;
+  cursor:pointer;
+  text-decoration:none;
+  margin-bottom:8px;
+  transition:all .18s;
+}
+.action-btn:hover { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.12); }
+.action-btn.purple { border-color:rgba(124,92,252,.3); background:rgba(124,92,252,.1); color:#a78bfa; }
+.action-btn.purple:hover { background:rgba(124,92,252,.18); }
+.action-btn.green  { border-color:rgba(14,203,129,.3);  background:rgba(14,203,129,.08); color:#0ecb81; }
+.action-btn.green:hover  { background:rgba(14,203,129,.15); }
+.action-btn.blue   { border-color:rgba(0,212,255,.3);   background:rgba(0,212,255,.08);  color:#00d4ff; }
+.action-btn.blue:hover   { background:rgba(0,212,255,.14); }
+.action-btn.red    { border-color:rgba(240,68,68,.3);   background:rgba(240,68,68,.08);  color:#f87171; }
+.action-btn.red:hover    { background:rgba(240,68,68,.14); }
+
+/* ATS ring */
+.ats-ring {
+  width:80px;height:80px;border-radius:50%;border:4px solid;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;
+  margin:0 auto 10px;
+}
+
+/* Share toggle */
+.share-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 0; border-bottom:1px solid rgba(255,255,255,.05);
+  margin-bottom:10px;
+}
+.toggle {
+  position:relative; width:42px; height:24px; cursor:pointer;
+}
+.toggle input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; inset:0;
+  background:rgba(255,255,255,.12);
+  border-radius:100px;
+  transition:.2s;
+}
+.toggle-slider::before {
+  content:''; position:absolute;
+  width:18px;height:18px;left:3px;top:3px;
+  background:white; border-radius:50%; transition:.2s;
+}
+.toggle input:checked + .toggle-slider { background:#7c5cfc; }
+.toggle input:checked + .toggle-slider::before { transform:translateX(18px); }
+.share-url-box {
+  background:rgba(124,92,252,.07);
+  border:1px solid rgba(124,92,252,.2);
+  border-radius:8px;
+  padding:8px 12px;
+  font-size:.72rem;
+  color:#a78bfa;
+  font-family:monospace;
+  word-break:break-all;
+  margin-bottom:8px;
+  display:none;
+}
+
+/* Modal */
+.cf-modal-backdrop {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.7); z-index:1000;
+  align-items:center; justify-content:center;
+}
+.cf-modal-backdrop.open { display:flex; }
+.cf-modal {
+  background:#0f0f1a; border:1px solid rgba(255,255,255,.1);
+  border-radius:18px; padding:28px; width:100%;
+  max-width:680px; max-height:90vh; overflow-y:auto; position:relative;
+}
+.cf-modal h2 {
+  font-family:'Syne',sans-serif; font-size:1.1rem;
+  font-weight:800; color:#e2e8f0; margin-bottom:18px;
+}
+.cf-modal-close {
+  position:absolute; top:16px; right:18px;
+  background:rgba(255,255,255,.06); border:none; color:#94a3b8;
+  width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:.9rem;
+}
+.cf-input {
+  width:100%; background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08); border-radius:8px;
+  color:#e2e8f0; padding:9px 12px; font-size:.85rem;
+  outline:none; font-family:inherit;
+}
+.cf-input:focus { border-color:rgba(124,92,252,.5); }
+.cf-label {
+  display:block; font-size:.72rem; font-weight:700; color:#94a3b8;
+  text-transform:uppercase; letter-spacing:.6px; margin-bottom:5px;
+}
+.cf-row { margin-bottom:14px; }
+.cf-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* Question cards */
+.q-card {
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:12px; padding:16px; margin-bottom:12px;
+}
+.q-num { font-size:.68rem; font-weight:800; color:#7c5cfc; text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px; }
+.q-text { font-size:.9rem; font-weight:700; color:#e2e8f0; margin-bottom:10px; line-height:1.5; }
+.q-cat { display:inline-flex; padding:2px 9px; border-radius:100px; font-size:.68rem; font-weight:700; margin-bottom:10px; }
+.cat-technical  { background:rgba(0,212,255,.1); color:#00d4ff; border:1px solid rgba(0,212,255,.25); }
+.cat-behavioral { background:rgba(14,203,129,.1); color:#0ecb81; border:1px solid rgba(14,203,129,.25); }
+.cat-situational{ background:rgba(245,158,11,.1); color:#f59e0b; border:1px solid rgba(245,158,11,.25); }
+.cat-background { background:rgba(124,92,252,.1); color:#a78bfa; border:1px solid rgba(124,92,252,.25); }
+.q-answer { font-size:.8rem; color:#94a3b8; line-height:1.7; }
+.q-tip { font-size:.75rem; color:#f59e0b; margin-top:8px; }
+.q-toggle { font-size:.72rem; color:#7c5cfc; cursor:pointer; font-weight:600; margin-bottom:8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-shell">
+
+  <!-- ═══ RESUME PREVIEW ═══ -->
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <h1 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:#e2e8f0;">
+        {{ resume.title|default:"My Resume" }}
+      </h1>
+      <div style="display:flex;gap:8px;">
+        <a href="{% url 'resume_edit' resume.pk %}" class="action-btn purple" style="width:auto;margin:0;padding:7px 14px;">
+          <i class="fas fa-edit"></i> Edit
+        </a>
+        <a href="{% url 'export_pdf' resume.pk %}" class="action-btn green" style="width:auto;margin:0;padding:7px 14px;" target="_blank">
+          <i class="fas fa-file-pdf"></i> PDF
+        </a>
+      </div>
+    </div>
+    <div class="resume-wrap">
+      {% with t=resume.template %}
+        {% if t == 'tech_modern' %}        {% include 'resumes/partials/tech_modern.html' %}
+        {% elif t == 'tech_minimal' %}     {% include 'resumes/partials/tech_minimal.html' %}
+        {% elif t == 'data_science' %}     {% include 'resumes/partials/data_science.html' %}
+        {% elif t == 'devops_cloud' %}     {% include 'resumes/partials/devops_cloud.html' %}
+        {% elif t == 'finance_executive' %}{% include 'resumes/partials/finance_executive.html' %}
+        {% elif t == 'mba_consulting' %}   {% include 'resumes/partials/mba_consulting.html' %}
+        {% elif t == 'startup_growth' %}   {% include 'resumes/partials/startup_growth.html' %}
+        {% elif t == 'creative_portfolio' %}{% include 'resumes/partials/creative_portfolio.html' %}
+        {% elif t == 'marketing_digital' %}{% include 'resumes/partials/marketing_digital.html' %}
+        {% elif t == 'healthcare_clinical' %}{% include 'resumes/partials/healthcare_clinical.html' %}
+        {% elif t == 'academic_research' %}{% include 'resumes/partials/academic_research.html' %}
+        {% elif t == 'executive_premium' %}{% include 'resumes/partials/executive_premium.html' %}
+        {% else %}                         {% include 'resumes/partials/classic_professional.html' %}
+        {% endif %}
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <div class="sidebar">
+
+    <!-- ATS Score -->
+    <div class="sidebar-card" style="text-align:center;">
+      <div class="ats-ring" style="color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};border-color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">
+        {{ resume.ats_score|default:"—" }}
+      </div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;color:#e2e8f0;font-size:.95rem;">ATS Score</div>
+      <div style="font-size:.72rem;color:#64748b;margin-top:3px;">
+        {% if resume.ats_score >= 80 %}Excellent — ready to apply!
+        {% elif resume.ats_score >= 60 %}Good — a few improvements needed
+        {% elif resume.ats_score %}Needs work — edit your resume
+        {% else %}Not scored yet{% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="sidebar-card">
+      <div class="sidebar-title">Actions</div>
+      <a href="{% url 'resume_edit' resume.pk %}" class="action-btn purple">
+        <i class="fas fa-edit" style="width:16px;"></i> Edit Resume
+      </a>
+      <a href="{% url 'change_template' resume.pk %}" class="action-btn">
+        <i class="fas fa-th-large" style="width:16px;"></i> Change Template
+      </a>
+      <a href="{% url 'export_pdf' resume.pk %}" class="action-btn green" target="_blank">
+        <i class="fas fa-file-pdf" style="width:16px;"></i> Download PDF
+      </a>
+      <a href="{% url 'resume_versions' resume.pk %}" class="action-btn">
+        <i class="fas fa-history" style="width:16px;"></i> Version History
+      </a>
+    </div>
+
+    <!-- AI Features -->
+    <div class="sidebar-card">
+      <div class="sidebar-title">⚡ AI Features</div>
+      <button class="action-btn purple" onclick="openModal('modal-interview')">
+        <i class="fas fa-microphone" style="width:16px;"></i> Interview Prep
+      </button>
+      <button class="action-btn blue" onclick="openModal('modal-linkedin')">
+        <i class="fab fa-linkedin" style="width:16px;"></i> LinkedIn Import
+      </button>
+      <a href="{% url 'resume_edit' resume.pk %}#ai-toolbar" class="action-btn">
+        <i class="fas fa-crosshairs" style="width:16px;"></i> JD Matcher
+      </a>
+      <a href="{% url 'resume_edit' resume.pk %}#ai-toolbar" class="action-btn">
+        <i class="fas fa-envelope" style="width:16px;"></i> Cover Letter
+      </a>
+    </div>
+
+    <!-- Share -->
+    <div class="sidebar-card">
+      <div class="sidebar-title">🔗 Share Resume</div>
+      <div class="share-row">
+        <div>
+          <div style="font-size:.82rem;font-weight:600;color:#e2e8f0;">Public Link</div>
+          <div style="font-size:.72rem;color:#64748b;">Anyone with the link can view</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="share-toggle" {% if resume.is_public %}checked{% endif %} onchange="toggleShare()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="share-url-box" id="share-url-box">
+        {% if resume.is_public and resume.share_token %}
+          {{ request.scheme }}://{{ request.get_host }}/r/{{ resume.share_token }}/
+        {% endif %}
+      </div>
+      {% if resume.is_public and resume.share_token %}
+      <script>document.getElementById('share-url-box').style.display='block';</script>
+      {% endif %}
+      <button class="action-btn" id="copy-share-btn" onclick="copyShareLink()" style="{% if not resume.is_public %}display:none;{% endif %}">
+        <i class="fas fa-copy" style="width:16px;"></i> Copy Link
+      </button>
+    </div>
+
+    <!-- Info -->
+    <div class="sidebar-card">
+      <div class="sidebar-title">Info</div>
+      <div style="font-size:.78rem;color:#64748b;line-height:2;">
+        <div style="display:flex;justify-content:space-between;">
+          <span>Template</span>
+          <span style="color:#e2e8f0;font-weight:600;">{{ resume.template|title }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span>Domain</span>
+          <span style="color:#e2e8f0;font-weight:600;">{{ resume.get_domain_display }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span>AI Optimized</span>
+          <span style="color:{% if resume.ai_optimized %}#0ecb81{% else %}#64748b{% endif %};font-weight:600;">
+            {% if resume.ai_optimized %}Yes ✓{% else %}No{% endif %}
+          </span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span>Updated</span>
+          <span style="color:#e2e8f0;font-weight:600;">{{ resume.updated_at|date:"M d, Y" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger -->
+    <div class="sidebar-card">
+      <form method="post" action="{% url 'delete_resume' resume.pk %}"
+            onsubmit="return confirm('Delete this resume? This cannot be undone.');">
+        {% csrf_token %}
+        <button type="submit" class="action-btn red">
+          <i class="fas fa-trash" style="width:16px;"></i> Delete Resume
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ════════ MODAL: INTERVIEW PREP ════════ -->
+<div class="cf-modal-backdrop" id="modal-interview">
+  <div class="cf-modal">
+    <button class="cf-modal-close" onclick="closeModal('modal-interview')">✕</button>
+    <h2><i class="fas fa-microphone" style="color:#a78bfa;margin-right:8px;"></i>AI Interview Prep</h2>
+    <p style="color:#64748b;font-size:.82rem;margin-bottom:18px;">
+      Get 10 tailored questions + model answers. We'll also email them to you.
+    </p>
+
+    <div class="cf-grid-2">
+      <div class="cf-row"><label class="cf-label">Job Title</label>
+        <input class="cf-input" id="ip-title" placeholder="Senior Engineer" value="{{ resume.job_title|default:'' }}">
+      </div>
+      <div class="cf-row"><label class="cf-label">Company Name</label>
+        <input class="cf-input" id="ip-company" placeholder="Google">
+      </div>
+    </div>
+    <div class="cf-row"><label class="cf-label">Interview Type</label>
+      <select class="cf-input" id="ip-type">
+        <option value="general">General — Mixed questions</option>
+        <option value="technical">Technical — Skills & system design</option>
+        <option value="behavioral">Behavioral — STAR method</option>
+      </select>
+    </div>
+    <button class="action-btn purple" style="width:100%;justify-content:center;padding:12px;" onclick="runInterviewPrep()">
+      <i class="fas fa-magic"></i> Generate 10 Questions
+    </button>
+
+    <div id="ip-loading" style="display:none;text-align:center;padding:24px;color:#a78bfa;">
+      <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+      <p style="margin-top:10px;font-size:.85rem;">Generating your personalised questions...</p>
+    </div>
+
+    <div id="ip-results" style="display:none;margin-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div style="font-size:.72rem;font-weight:800;color:#a78bfa;text-transform:uppercase;letter-spacing:.6px;">
+          Your 10 Questions
+        </div>
+        <div style="font-size:.72rem;color:#0ecb81;">
+          <i class="fas fa-envelope"></i> Also sent to your email
+        </div>
+      </div>
+      <div id="ip-questions"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════ MODAL: LINKEDIN IMPORT ════════ -->
+<div class="cf-modal-backdrop" id="modal-linkedin">
+  <div class="cf-modal">
+    <button class="cf-modal-close" onclick="closeModal('modal-linkedin')">✕</button>
+    <h2><i class="fab fa-linkedin" style="color:#00d4ff;margin-right:8px;"></i>LinkedIn Import</h2>
+    <p style="color:#64748b;font-size:.82rem;margin-bottom:6px;">
+      Go to your LinkedIn profile → click <strong style="color:#e2e8f0;">More → Save to PDF</strong> or just
+      copy and paste the text from your profile page below.
+    </p>
+    <div style="background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.15);border-radius:8px;padding:10px 14px;font-size:.75rem;color:#94a3b8;margin-bottom:16px;">
+      💡 Include your About section, work experience, education, and skills for best results.
+    </div>
+    <div class="cf-row"><label class="cf-label">Paste Your LinkedIn Profile Text</label>
+      <textarea class="cf-input" id="li-text" rows="10"
+                placeholder="Paste your LinkedIn profile text here...&#10;&#10;Example:&#10;John Smith&#10;Senior Software Engineer at Google&#10;San Francisco, CA&#10;&#10;About&#10;Passionate engineer with 8 years..."></textarea>
+    </div>
+    <button class="action-btn blue" style="width:100%;justify-content:center;padding:12px;" onclick="runLinkedInImport()">
+      <i class="fas fa-magic"></i> Import & Auto-fill Resume
+    </button>
+
+    <div id="li-loading" style="display:none;text-align:center;padding:24px;color:#00d4ff;">
+      <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+      <p style="margin-top:10px;font-size:.85rem;">Parsing your LinkedIn profile...</p>
+    </div>
+
+    <div id="li-result" style="display:none;margin-top:16px;"></div>
+  </div>
+</div>
+
+
+<script>
+const RESUME_PK = {{ resume.pk }};
+const CSRF      = '{{ csrf_token }}';
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.cf-modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── Share toggle ─────────────────────────────────────────────────────────────
+async function toggleShare() {
+  const checked = document.getElementById('share-toggle').checked;
+  try {
+    const r    = await fetch(`/dashboard/resumes/${RESUME_PK}/share/`, {
+      method: 'POST', headers: {'X-CSRFToken': CSRF}
+    });
+    const data = await r.json();
+    const box  = document.getElementById('share-url-box');
+    const btn  = document.getElementById('copy-share-btn');
+    if (data.enabled) {
+      box.textContent = data.url;
+      box.style.display = 'block';
+      btn.style.display = 'flex';
+      window._shareURL  = data.url;
+    } else {
+      box.style.display = 'none';
+      btn.style.display = 'none';
+    }
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function copyShareLink() {
+  const url = document.getElementById('share-url-box').textContent.trim();
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.getElementById('copy-share-btn');
+    btn.innerHTML = '<i class="fas fa-check" style="width:16px;color:#0ecb81;"></i> Copied!';
+    setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy" style="width:16px;"></i> Copy Link'; }, 2000);
+  });
+}
+
+// ── Interview Prep ────────────────────────────────────────────────────────────
+async function runInterviewPrep() {
+  const title = document.getElementById('ip-title').value.trim();
+  if (!title) { alert('Please enter a job title.'); return; }
+
+  document.getElementById('ip-loading').style.display = 'block';
+  document.getElementById('ip-results').style.display = 'none';
+
+  try {
+    const r    = await fetch(`/dashboard/resumes/${RESUME_PK}/interview-prep/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        job_title:      title,
+        company_name:   document.getElementById('ip-company').value.trim(),
+        interview_type: document.getElementById('ip-type').value,
+      })
+    });
+    const data = await r.json();
+    if (!data.success) { alert('Error: ' + data.error); return; }
+
+    const catClass = {
+      'Technical':'cat-technical','Behavioral':'cat-behavioral',
+      'Situational':'cat-situational','Background':'cat-background'
+    };
+
+    document.getElementById('ip-questions').innerHTML = data.questions.map((q, i) => `
+      <div class="q-card">
+        <div class="q-num">Question ${i+1}</div>
+        <div class="q-text">${q.question}</div>
+        <span class="q-cat ${catClass[q.category]||'cat-background'}">${q.category}</span>
+        <div class="q-toggle" onclick="toggleAnswer(${i})">▶ Show model answer</div>
+        <div id="ans-${i}" style="display:none;">
+          <div class="q-answer">${q.model_answer}</div>
+          ${q.tip ? `<div class="q-tip">💡 ${q.tip}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('ip-results').style.display = 'block';
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { document.getElementById('ip-loading').style.display = 'none'; }
+}
+
+function toggleAnswer(i) {
+  const el  = document.getElementById(`ans-${i}`);
+  const btn = el.previousElementSibling;
+  const vis = el.style.display === 'block';
+  el.style.display  = vis ? 'none' : 'block';
+  btn.textContent   = vis ? '▶ Show model answer' : '▼ Hide model answer';
+}
+
+// ── LinkedIn Import ───────────────────────────────────────────────────────────
+async function runLinkedInImport() {
+  const text = document.getElementById('li-text').value.trim();
+  if (text.length < 50) { alert('Please paste more of your LinkedIn profile.'); return; }
+
+  document.getElementById('li-loading').style.display = 'block';
+  document.getElementById('li-result').style.display  = 'none';
+
+  try {
+    const r    = await fetch(`/dashboard/resumes/${RESUME_PK}/linkedin-import/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json'},
+      body: JSON.stringify({linkedin_text: text})
+    });
+    const resp = await r.json();
+    if (!resp.success) { alert('Error: ' + resp.error); return; }
+
+    const d = resp.data;
+    document.getElementById('li-result').innerHTML = `
+      <div style="background:rgba(14,203,129,.07);border:1px solid rgba(14,203,129,.2);border-radius:10px;padding:16px;">
+        <div style="font-size:.78rem;font-weight:800;color:#0ecb81;margin-bottom:10px;">
+          ✅ Profile parsed! Review then click Apply.
+        </div>
+        <div style="font-size:.8rem;color:#94a3b8;line-height:2;">
+          <div><strong style="color:#e2e8f0;">Name:</strong> ${d.full_name||'—'}</div>
+          <div><strong style="color:#e2e8f0;">Title:</strong> ${d.job_title||'—'}</div>
+          <div><strong style="color:#e2e8f0;">Location:</strong> ${d.location||'—'}</div>
+          <div><strong style="color:#e2e8f0;">Skills:</strong> ${d.skills_raw||'—'}</div>
+          <div><strong style="color:#e2e8f0;">Experience entries:</strong> ${(d.work_experience_json||[]).length}</div>
+          <div><strong style="color:#e2e8f0;">Education entries:</strong> ${(d.education_json||[]).length}</div>
+        </div>
+        <button class="action-btn green" style="width:100%;justify-content:center;margin-top:12px;" onclick="applyLinkedIn(${JSON.stringify(d).replace(/"/g,'&quot;')})">
+          <i class="fas fa-check"></i> Apply to Resume & Open Editor
+        </button>
+      </div>`;
+    document.getElementById('li-result').style.display = 'block';
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { document.getElementById('li-loading').style.display = 'none'; }
+}
+
+function applyLinkedIn(data) {
+  // Store in sessionStorage then redirect to editor where it gets applied
+  sessionStorage.setItem('linkedin_import', JSON.stringify(data));
+  window.location.href = `/dashboard/resumes/${RESUME_PK}/edit/?linkedin=1`;
+}
+</script>
+{% endblock %}

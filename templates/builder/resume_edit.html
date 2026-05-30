@@ -1,0 +1,766 @@
+{% extends "base.html" %}
+{% block title %}Edit: {{ resume.title }}{% endblock %}
+{% block page_title %}
+<div style="display:flex;align-items:center;gap:10px;">
+  <span>{{ resume.title }}</span>
+  <span class="cf-badge" style="font-size:0.6875rem;">{{ resume.get_template_display }}</span>
+  {% if resume.is_ai_optimized %}<span class="cf-badge" style="background:rgba(16,185,129,0.15);color:#6ee7b7;font-size:0.6875rem;">⚡ AI Optimized</span>{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .editor-tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .editor-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .dark .editor-tab { color: #94a3b8; border-color: rgba(99,102,241,0.2); }
+  .dark .editor-tab:hover { background: rgba(99,102,241,0.1); color: #e2e8f0; }
+  .dark .editor-tab.active { background: rgba(99,102,241,0.2); color: #a5b4fc; border-color: rgba(99,102,241,0.4); }
+  .light .editor-tab { color: #475569; border-color: #e2e8f0; background: #ffffff; }
+  .light .editor-tab:hover { background: #f1f5f9; }
+  .light .editor-tab.active { background: rgba(99,102,241,0.1); color: #4f46e5; border-color: #6366f1; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  .form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .dark .form-label { color: #cbd5e1; }
+  .light .form-label { color: #374151; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .exp-card { margin-bottom: 12px; border-radius: 12px; overflow: hidden; }
+  .dark .exp-card { background: rgba(15,15,35,0.6); border: 1px solid rgba(99,102,241,0.15); }
+  .light .exp-card { background: #f8fafc; border: 1px solid #e2e8f0; }
+
+  .exp-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .dark .exp-header:hover { background: rgba(99,102,241,0.08); }
+  .light .exp-header:hover { background: #f1f5f9; }
+
+  .exp-body { padding: 16px; display: none; }
+  .exp-body.open { display: block; }
+
+  .ai-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(167,139,250,0.2));
+    color: #a5b4fc;
+    border: 1px solid rgba(99,102,241,0.3);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .ai-btn:hover { background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(167,139,250,0.3)); transform: translateY(-1px); }
+
+  .color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.selected { border-color: white; box-shadow: 0 0 0 2px #6366f1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 360px;gap:1.5rem;align-items:start;">
+
+  <!-- ── LEFT: EDITOR ─────────────────────────────────── -->
+  <div>
+    <!-- Tabs -->
+    <div class="editor-tabs">
+      <button class="editor-tab active" onclick="switchTab('basics', this)">📋 Basics</button>
+      <button class="editor-tab" onclick="switchTab('experience', this)">💼 Experience</button>
+      <button class="editor-tab" onclick="switchTab('education', this)">🎓 Education</button>
+      <button class="editor-tab" onclick="switchTab('projects', this)">🚀 Projects</button>
+      <button class="editor-tab" onclick="switchTab('certs', this)">🏆 Certifications</button>
+      <button class="editor-tab" onclick="switchTab('design', this)">🎨 Design</button>
+    </div>
+
+    <!-- ── TAB: BASICS ── -->
+    <div id="tab-basics" class="tab-panel active">
+      <form method="POST" id="basicsForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_basic">
+
+        <div class="cf-card" style="margin-bottom:1rem;">
+          <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Personal Information</h4>
+          <div class="form-grid">
+            <div>
+              <label class="form-label">Resume Title</label>
+              <input name="title" class="cf-input" value="{{ resume.title }}" placeholder="My Senior Dev Resume">
+            </div>
+            <div>
+              <label class="form-label">Target Role</label>
+              <input name="target_role" class="cf-input" value="{{ resume.target_role }}" placeholder="Senior Software Engineer">
+            </div>
+            <div>
+              <label class="form-label">Full Name</label>
+              <input name="full_name" class="cf-input" value="{{ resume.full_name }}" placeholder="Alex Johnson">
+            </div>
+            <div>
+              <label class="form-label">Email</label>
+              <input name="email" type="email" class="cf-input" value="{{ resume.email }}" placeholder="alex@example.com">
+            </div>
+            <div>
+              <label class="form-label">Phone</label>
+              <input name="phone" class="cf-input" value="{{ resume.phone }}" placeholder="+1 (555) 000-0000">
+            </div>
+            <div>
+              <label class="form-label">Location</label>
+              <input name="location" class="cf-input" value="{{ resume.location }}" placeholder="San Francisco, CA">
+            </div>
+            <div>
+              <label class="form-label">LinkedIn URL</label>
+              <input name="linkedin_url" class="cf-input" value="{{ resume.linkedin_url }}" placeholder="linkedin.com/in/alexjohnson">
+            </div>
+            <div>
+              <label class="form-label">GitHub URL</label>
+              <input name="github_url" class="cf-input" value="{{ resume.github_url }}" placeholder="github.com/alexjohnson">
+            </div>
+          </div>
+        </div>
+
+        <div class="cf-card" style="margin-bottom:1rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+            <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Professional Summary</h4>
+            <button type="button" onclick="generateAISummary()" class="ai-btn" id="aiSummaryBtn">
+              <span>✨</span> AI Generate
+            </button>
+          </div>
+          <label class="form-label">Target Domain</label>
+          <select name="target_domain" class="cf-input" style="margin-bottom:12px;">
+            {% for value, label in domain_choices %}
+            <option value="{{ value }}" {% if value == resume.target_domain %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <label class="form-label">Summary</label>
+          <textarea name="professional_summary" id="summaryField" class="cf-input" rows="5" placeholder="Experienced software engineer with 5+ years...">{{ resume.ai_generated_summary|default:resume.professional_summary }}</textarea>
+          <div id="aiSummaryResult" style="display:none;"></div>
+        </div>
+
+        <div class="cf-card" style="margin-bottom:1rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+            <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Skills</h4>
+            <button type="button" onclick="optimizeSkills()" class="ai-btn" id="aiSkillsBtn">
+              <span>⚡</span> AI Optimize
+            </button>
+          </div>
+          <textarea name="skills_text" id="skillsField" class="cf-input" rows="4" placeholder="Python, TensorFlow, PyTorch, SQL, Docker, AWS, React, Node.js, Git, Agile">{{ resume.ai_enhanced_skills|default:resume.skills_text }}</textarea>
+          <div id="missingSkillsSuggestion" style="display:none;margin-top:10px;"></div>
+        </div>
+
+        <button type="submit" class="cf-btn-primary">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+          Save Changes
+        </button>
+      </form>
+    </div>
+
+    <!-- ── TAB: EXPERIENCE ── -->
+    <div id="tab-experience" class="tab-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Work Experience</h4>
+        <button onclick="openExpModal()" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">+ Add Experience</button>
+      </div>
+
+      <div id="experienceList">
+        {% for exp in experiences %}
+        <div class="exp-card" id="exp-{{ exp.id }}">
+          <div class="exp-header" onclick="toggleExpBody({{ exp.id }})">
+            <div style="width:34px;height:34px;border-radius:8px;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">💼</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.875rem;font-weight:600;">{{ exp.position }}</div>
+              <div class="text-muted" style="font-size:0.8125rem;">{{ exp.company }} · {{ exp.start_date }}{% if exp.is_current %} – Present{% elif exp.end_date %} – {{ exp.end_date }}{% endif %}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button onclick="enhanceExpWithAI({{ exp.id }}); event.stopPropagation();" class="ai-btn">✨ AI</button>
+              <button onclick="deleteExperience({{ exp.id }}); event.stopPropagation();" class="cf-btn-danger" style="padding:4px 8px;font-size:0.75rem;">✕</button>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" class="expand-icon"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="exp-body" id="expBody-{{ exp.id }}">
+            <div class="form-grid">
+              <div>
+                <label class="form-label">Position</label>
+                <input class="cf-input" id="expPos-{{ exp.id }}" value="{{ exp.position }}">
+              </div>
+              <div>
+                <label class="form-label">Company</label>
+                <input class="cf-input" id="expComp-{{ exp.id }}" value="{{ exp.company }}">
+              </div>
+              <div>
+                <label class="form-label">Start Date</label>
+                <input class="cf-input" id="expStart-{{ exp.id }}" value="{{ exp.start_date }}" placeholder="Jan 2022">
+              </div>
+              <div>
+                <label class="form-label">End Date</label>
+                <input class="cf-input" id="expEnd-{{ exp.id }}" value="{{ exp.end_date }}" placeholder="Present">
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Description</label>
+              <textarea class="cf-input" id="expDesc-{{ exp.id }}" rows="5">{{ exp.ai_enhanced_description|default:exp.description }}</textarea>
+            </div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Technologies</label>
+              <input class="cf-input" id="expTech-{{ exp.id }}" value="{{ exp.technologies }}" placeholder="Python, React, AWS, PostgreSQL">
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button onclick="saveExperience({{ exp.id }})" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">Save</button>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div id="noExpMsg" class="cf-card" style="text-align:center;padding:2rem;">
+          <div style="font-size:2rem;margin-bottom:8px;">💼</div>
+          <div class="text-muted" style="font-size:0.875rem;">No experience added yet. Click "Add Experience" to start.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── TAB: EDUCATION ── -->
+    <div id="tab-education" class="tab-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Education</h4>
+        <button onclick="openEduModal()" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">+ Add Education</button>
+      </div>
+      <div id="educationList">
+        {% for edu in educations %}
+        <div class="exp-card">
+          <div class="exp-header" onclick="toggleEduBody({{ edu.id }})">
+            <div style="width:34px;height:34px;border-radius:8px;background:rgba(16,185,129,0.15);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">🎓</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.875rem;font-weight:600;">{{ edu.degree }}{% if edu.field_of_study %} in {{ edu.field_of_study }}{% endif %}</div>
+              <div class="text-muted" style="font-size:0.8125rem;">{{ edu.institution }} · {{ edu.start_date }}{% if edu.end_date %} – {{ edu.end_date }}{% endif %}</div>
+            </div>
+          </div>
+          <div class="exp-body" id="eduBody-{{ edu.id }}">
+            <div class="form-grid">
+              <div>
+                <label class="form-label">Institution</label>
+                <input class="cf-input" id="eduInst-{{ edu.id }}" value="{{ edu.institution }}">
+              </div>
+              <div>
+                <label class="form-label">Degree</label>
+                <input class="cf-input" id="eduDeg-{{ edu.id }}" value="{{ edu.degree }}">
+              </div>
+              <div>
+                <label class="form-label">Field of Study</label>
+                <input class="cf-input" id="eduField-{{ edu.id }}" value="{{ edu.field_of_study }}">
+              </div>
+              <div>
+                <label class="form-label">GPA</label>
+                <input class="cf-input" id="eduGpa-{{ edu.id }}" value="{{ edu.gpa }}" placeholder="3.8/4.0">
+              </div>
+              <div>
+                <label class="form-label">Start Date</label>
+                <input class="cf-input" id="eduStart-{{ edu.id }}" value="{{ edu.start_date }}" placeholder="Aug 2018">
+              </div>
+              <div>
+                <label class="form-label">End Date</label>
+                <input class="cf-input" id="eduEnd-{{ edu.id }}" value="{{ edu.end_date }}" placeholder="May 2022">
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Achievements</label>
+              <textarea class="cf-input" id="eduAch-{{ edu.id }}" rows="3" placeholder="Dean's List, Valedictorian, Research Award...">{{ edu.achievements }}</textarea>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button onclick="saveEducation({{ edu.id }})" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">Save</button>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="cf-card" style="text-align:center;padding:2rem;">
+          <div class="text-muted" style="font-size:0.875rem;">No education added yet.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── TAB: PROJECTS ── -->
+    <div id="tab-projects" class="tab-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Projects</h4>
+        <button onclick="openProjModal()" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">+ Add Project</button>
+      </div>
+      <div id="projectList">
+        {% for proj in projects %}
+        <div class="exp-card">
+          <div class="exp-header" onclick="toggleProjBody({{ proj.id }})">
+            <div style="width:34px;height:34px;border-radius:8px;background:rgba(236,72,153,0.15);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">🚀</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.875rem;font-weight:600;">{{ proj.name }}</div>
+              <div class="text-muted" style="font-size:0.8125rem;">{{ proj.technologies|truncatechars:40 }}</div>
+            </div>
+          </div>
+          <div class="exp-body" id="projBody-{{ proj.id }}">
+            <div class="form-grid">
+              <div>
+                <label class="form-label">Project Name</label>
+                <input class="cf-input" id="projName-{{ proj.id }}" value="{{ proj.name }}">
+              </div>
+              <div>
+                <label class="form-label">Technologies</label>
+                <input class="cf-input" id="projTech-{{ proj.id }}" value="{{ proj.technologies }}" placeholder="React, Node.js, MongoDB">
+              </div>
+              <div>
+                <label class="form-label">Project URL</label>
+                <input class="cf-input" id="projUrl-{{ proj.id }}" value="{{ proj.url }}">
+              </div>
+              <div>
+                <label class="form-label">GitHub URL</label>
+                <input class="cf-input" id="projGithub-{{ proj.id }}" value="{{ proj.github_url }}">
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Description</label>
+              <textarea class="cf-input" id="projDesc-{{ proj.id }}" rows="4">{{ proj.ai_enhanced_description|default:proj.description }}</textarea>
+            </div>
+            <div style="margin-top:12px;">
+              <button onclick="saveProject({{ proj.id }})" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">Save</button>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="cf-card" style="text-align:center;padding:2rem;">
+          <div class="text-muted" style="font-size:0.875rem;">No projects added yet.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── TAB: CERTIFICATIONS ── -->
+    <div id="tab-certs" class="tab-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0;">Certifications</h4>
+        <button onclick="openCertModal()" class="cf-btn-primary" style="padding:8px 14px;font-size:0.8125rem;">+ Add Certification</button>
+      </div>
+      <div id="certList">
+        {% for cert in certifications %}
+        <div class="cf-card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:12px 16px;">
+          <div style="font-size:1.25rem;">🏆</div>
+          <div style="flex:1;">
+            <div style="font-size:0.875rem;font-weight:600;">{{ cert.name }}</div>
+            <div class="text-muted" style="font-size:0.8125rem;">{{ cert.issuer }} · {{ cert.issue_date }}</div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="cf-card" style="text-align:center;padding:2rem;">
+          <div class="text-muted" style="font-size:0.875rem;">No certifications added yet.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── TAB: DESIGN ── -->
+    <div id="tab-design" class="tab-panel">
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_basic">
+        <div class="cf-card" style="margin-bottom:1rem;">
+          <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Resume Template</h4>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+            {% for value, label in template_choices %}
+            <label style="cursor:pointer;text-align:center;">
+              <input type="radio" name="template" value="{{ value }}" {% if value == resume.template %}checked{% endif %} style="display:none;">
+              <div style="padding:16px 8px;border-radius:12px;border:2px solid transparent;transition:all 0.15s;
+                {% if value == resume.template %}border-color:#6366f1;background:rgba(99,102,241,0.1);{% endif %}"
+                onclick="this.parentElement.querySelector('input').checked=true;document.querySelectorAll('.tmpl-card').forEach(c=>c.style.borderColor='transparent');this.style.borderColor='#6366f1';"
+                class="tmpl-card">
+                <div style="font-size:1.5rem;margin-bottom:4px;">
+                  {% if value == 'tech' %}💻{% elif value == 'corporate' %}🏢{% elif value == 'minimal' %}✨{% elif value == 'creative' %}🎨{% else %}🚀{% endif %}
+                </div>
+                <div style="font-size:0.7rem;font-weight:600;">{{ label|truncatechars:10 }}</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="cf-card" style="margin-bottom:1rem;">
+          <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Accent Color</h4>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;" id="colorSwatches">
+            {% for hex, name in accent_colors %}
+            <div class="color-swatch {% if hex == resume.accent_color %}selected{% endif %}"
+              style="background:{{ hex }};"
+              onclick="selectColor('{{ hex }}', this)"
+              data-tooltip="{{ name }}">
+            </div>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="accent_color" id="accentColorInput" value="{{ resume.accent_color }}">
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="submit" class="cf-btn-primary">Save Design</button>
+          <a href="{% url 'builder:resume_preview' resume.pk %}" class="cf-btn-secondary" style="text-decoration:none;" target="_blank">👁 Preview</a>
+          <a href="{% url 'builder:resume_export_pdf' resume.pk %}" class="cf-btn-secondary" style="text-decoration:none;">⬇️ Export PDF</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: SIDEBAR ─────────────────────────────────── -->
+  <div>
+    <!-- Resume Health -->
+    <div class="cf-card" style="margin-bottom:1rem;">
+      <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Resume Health</h4>
+      <div style="text-align:center;margin-bottom:1rem;">
+        <div style="font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;
+          {% if resume.completion_percentage >= 80 %}color:#10b981;{% elif resume.completion_percentage >= 50 %}color:#6366f1;{% else %}color:#f59e0b;{% endif %}">
+          {{ resume.completion_percentage }}%
+        </div>
+        <div class="text-muted" style="font-size:0.8125rem;">Profile Complete</div>
+      </div>
+      <div class="cf-progress-bar cf-progress-track">
+        <div class="cf-progress-fill" data-width="{{ resume.completion_percentage }}" style="width:0%;
+          {% if resume.completion_percentage >= 80 %}background:linear-gradient(90deg,#10b981,#34d399);
+          {% elif resume.completion_percentage >= 50 %}background:linear-gradient(90deg,#6366f1,#818cf8);
+          {% else %}background:linear-gradient(90deg,#f59e0b,#fbbf24);{% endif %}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="cf-card" style="margin-bottom:1rem;">
+      <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Actions</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{% url 'builder:resume_preview' resume.pk %}" class="cf-btn-secondary" style="text-decoration:none;justify-content:center;" target="_blank">👁 Preview Resume</a>
+        <a href="{% url 'builder:resume_export_pdf' resume.pk %}" class="cf-btn-primary" style="text-decoration:none;justify-content:center;">⬇️ Export PDF</a>
+        <a href="{% url 'analyzer:home' %}" class="cf-btn-secondary" style="text-decoration:none;justify-content:center;">🎯 Run ATS Check</a>
+        <button onclick="saveVersion()" class="cf-btn-secondary" style="justify-content:center;">📌 Save Version</button>
+        <a href="{% url 'versions:list' resume.pk %}" class="cf-btn-secondary" style="text-decoration:none;justify-content:center;">🕒 Version History</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="cf-card">
+      <h4 style="font-family:'Syne',sans-serif;font-size:0.9375rem;font-weight:700;margin:0 0 1rem;">Resume Stats</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+          <span class="text-muted">ATS Score</span>
+          <span style="font-weight:600;{% if resume.ats_score %}{% if resume.ats_score >= 80 %}color:#10b981;{% elif resume.ats_score >= 60 %}color:#6366f1;{% else %}color:#f59e0b;{% endif %}{% endif %}">
+            {% if resume.ats_score %}{{ resume.ats_score|floatformat:0 }}/100{% else %}Not checked{% endif %}
+          </span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+          <span class="text-muted">Template</span>
+          <span style="font-weight:600;">{{ resume.get_template_display }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+          <span class="text-muted">AI Optimizations</span>
+          <span style="font-weight:600;color:#a5b4fc;">{{ resume.ai_optimization_count }}x</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+          <span class="text-muted">Downloads</span>
+          <span style="font-weight:600;">{{ resume.download_count }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODALS ─────────────────────────────────── -->
+<div id="addExpModal" class="cf-overlay" style="display:none;">
+  <div class="cf-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin:0;">Add Work Experience</h3>
+      <button onclick="closeExpModal()" style="background:none;border:none;cursor:pointer;font-size:1.25rem;color:inherit;">✕</button>
+    </div>
+    <div class="form-grid">
+      <div><label class="form-label">Position *</label><input id="newExpPos" class="cf-input" placeholder="Senior Software Engineer"></div>
+      <div><label class="form-label">Company *</label><input id="newExpComp" class="cf-input" placeholder="Google Inc."></div>
+      <div><label class="form-label">Start Date</label><input id="newExpStart" class="cf-input" placeholder="Jan 2022"></div>
+      <div><label class="form-label">End Date</label><input id="newExpEnd" class="cf-input" placeholder="Present"></div>
+      <div><label class="form-label">Location</label><input id="newExpLoc" class="cf-input" placeholder="Mountain View, CA"></div>
+      <div><label class="form-label">Technologies</label><input id="newExpTech" class="cf-input" placeholder="Python, Go, Kubernetes"></div>
+    </div>
+    <div style="margin-top:12px;"><label class="form-label">Description</label><textarea id="newExpDesc" class="cf-input" rows="5" placeholder="Describe your responsibilities and achievements..."></textarea></div>
+    <div style="margin-top:1rem;display:flex;gap:10px;justify-content:flex-end;">
+      <button onclick="closeExpModal()" class="cf-btn-secondary">Cancel</button>
+      <button onclick="submitNewExp()" class="cf-btn-primary">Add Experience</button>
+    </div>
+  </div>
+</div>
+
+<div id="addEduModal" class="cf-overlay" style="display:none;">
+  <div class="cf-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin:0;">Add Education</h3>
+      <button onclick="closeEduModal()" style="background:none;border:none;cursor:pointer;font-size:1.25rem;color:inherit;">✕</button>
+    </div>
+    <div class="form-grid">
+      <div><label class="form-label">Institution *</label><input id="newEduInst" class="cf-input" placeholder="MIT"></div>
+      <div><label class="form-label">Degree *</label><input id="newEduDeg" class="cf-input" placeholder="B.S. Computer Science"></div>
+      <div><label class="form-label">Field of Study</label><input id="newEduField" class="cf-input" placeholder="Computer Science"></div>
+      <div><label class="form-label">GPA</label><input id="newEduGpa" class="cf-input" placeholder="3.9/4.0"></div>
+      <div><label class="form-label">Start Date</label><input id="newEduStart" class="cf-input" placeholder="Aug 2018"></div>
+      <div><label class="form-label">End Date</label><input id="newEduEnd" class="cf-input" placeholder="May 2022"></div>
+    </div>
+    <div style="margin-top:12px;"><label class="form-label">Achievements</label><textarea id="newEduAch" class="cf-input" rows="3" placeholder="Dean's List, Graduation with Honors..."></textarea></div>
+    <div style="margin-top:1rem;display:flex;gap:10px;justify-content:flex-end;">
+      <button onclick="closeEduModal()" class="cf-btn-secondary">Cancel</button>
+      <button onclick="submitNewEdu()" class="cf-btn-primary">Add Education</button>
+    </div>
+  </div>
+</div>
+
+<div id="addCertModal" class="cf-overlay" style="display:none;">
+  <div class="cf-modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin:0;">Add Certification</h3>
+      <button onclick="closeCertModal()" style="background:none;border:none;cursor:pointer;font-size:1.25rem;color:inherit;">✕</button>
+    </div>
+    <div class="form-grid">
+      <div><label class="form-label">Name *</label><input id="newCertName" class="cf-input" placeholder="AWS Solutions Architect"></div>
+      <div><label class="form-label">Issuer *</label><input id="newCertIssuer" class="cf-input" placeholder="Amazon Web Services"></div>
+      <div><label class="form-label">Issue Date</label><input id="newCertDate" class="cf-input" placeholder="Dec 2023"></div>
+      <div><label class="form-label">Credential ID</label><input id="newCertId" class="cf-input" placeholder="ABC-123456"></div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:10px;justify-content:flex-end;">
+      <button onclick="closeCertModal()" class="cf-btn-secondary">Cancel</button>
+      <button onclick="submitNewCert()" class="cf-btn-primary">Add Certification</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const RESUME_PK = '{{ resume.pk }}';
+const CSRF = '{{ csrf_token }}';
+
+// Tab switching
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.editor-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Expand/collapse
+function toggleExpBody(id) {
+  const body = document.getElementById('expBody-' + id);
+  body.classList.toggle('open');
+}
+function toggleEduBody(id) {
+  const body = document.getElementById('eduBody-' + id);
+  body.classList.toggle('open');
+}
+function toggleProjBody(id) {
+  const body = document.getElementById('projBody-' + id);
+  body.classList.toggle('open');
+}
+
+// Modals
+function openExpModal() { document.getElementById('addExpModal').style.display='flex'; }
+function closeExpModal() { document.getElementById('addExpModal').style.display='none'; }
+function openEduModal() { document.getElementById('addEduModal').style.display='flex'; }
+function closeEduModal() { document.getElementById('addEduModal').style.display='none'; }
+function openCertModal() { document.getElementById('addCertModal').style.display='flex'; }
+function closeCertModal() { document.getElementById('addCertModal').style.display='none'; }
+function openProjModal() { /* simplified - redirect to refresh */ alert('Add project form - implement with modal like experience'); }
+
+// Color selection
+function selectColor(hex, el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('accentColorInput').value = hex;
+}
+
+// AI Summary Generation
+async function generateAISummary() {
+  const btn = document.getElementById('aiSummaryBtn');
+  btn.innerHTML = '<span class="cf-spinner" style="width:14px;height:14px;"></span> Generating...';
+  btn.disabled = true;
+
+  try {
+    const fd = new FormData();
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/ai/summary/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) {
+      document.getElementById('summaryField').value = data.summary;
+      showToast('✨ AI summary generated!', 'success');
+    }
+  } catch (e) { showToast('Error generating summary', 'error'); }
+  finally { btn.innerHTML = '<span>✨</span> AI Generate'; btn.disabled = false; }
+}
+
+// AI Skills Optimization
+async function optimizeSkills() {
+  const btn = document.getElementById('aiSkillsBtn');
+  btn.innerHTML = '<span class="cf-spinner" style="width:14px;height:14px;"></span>';
+  btn.disabled = true;
+
+  try {
+    const fd = new FormData();
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/ai/skills/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) {
+      if (data.optimized_list) document.getElementById('skillsField').value = data.optimized_list;
+      if (data.missing && data.missing.length) {
+        const div = document.getElementById('missingSkillsSuggestion');
+        div.style.display = 'block';
+        div.innerHTML = `<div style="padding:10px;border-radius:8px;font-size:0.8rem;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;">
+          <strong>💡 Suggested skills for your domain:</strong> ${data.missing.join(', ')}
+        </div>`;
+      }
+      showToast('⚡ Skills optimized!', 'success');
+    }
+  } catch (e) { showToast('Error', 'error'); }
+  finally { btn.innerHTML = '<span>⚡</span> AI Optimize'; btn.disabled = false; }
+}
+
+// AI Enhance Experience
+async function enhanceExpWithAI(expId) {
+  showToast('✨ Enhancing with AI...', 'info');
+  try {
+    const fd = new FormData();
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/ai/experience/${expId}/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) {
+      const desc = document.getElementById('expDesc-' + expId);
+      if (desc) desc.value = data.description;
+      showToast('✅ Experience enhanced!', 'success');
+    }
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Save Experience
+async function saveExperience(expId) {
+  const fd = new FormData();
+  fd.append('exp_id', expId);
+  fd.append('position', document.getElementById('expPos-'+expId)?.value || '');
+  fd.append('company', document.getElementById('expComp-'+expId)?.value || '');
+  fd.append('start_date', document.getElementById('expStart-'+expId)?.value || '');
+  fd.append('end_date', document.getElementById('expEnd-'+expId)?.value || '');
+  fd.append('description', document.getElementById('expDesc-'+expId)?.value || '');
+  fd.append('technologies', document.getElementById('expTech-'+expId)?.value || '');
+
+  try {
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/experience/save/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) showToast('✅ Experience saved!', 'success');
+  } catch (e) { showToast('Error saving', 'error'); }
+}
+
+// Submit new experience
+async function submitNewExp() {
+  const fd = new FormData();
+  fd.append('position', document.getElementById('newExpPos').value);
+  fd.append('company', document.getElementById('newExpComp').value);
+  fd.append('start_date', document.getElementById('newExpStart').value);
+  fd.append('end_date', document.getElementById('newExpEnd').value);
+  fd.append('location', document.getElementById('newExpLoc').value);
+  fd.append('technologies', document.getElementById('newExpTech').value);
+  fd.append('description', document.getElementById('newExpDesc').value);
+
+  try {
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/experience/save/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) { closeExpModal(); window.location.reload(); }
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Submit new education
+async function submitNewEdu() {
+  const fd = new FormData();
+  fd.append('institution', document.getElementById('newEduInst').value);
+  fd.append('degree', document.getElementById('newEduDeg').value);
+  fd.append('field_of_study', document.getElementById('newEduField').value);
+  fd.append('gpa', document.getElementById('newEduGpa').value);
+  fd.append('start_date', document.getElementById('newEduStart').value);
+  fd.append('end_date', document.getElementById('newEduEnd').value);
+  fd.append('achievements', document.getElementById('newEduAch').value);
+
+  try {
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/education/save/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) { closeEduModal(); window.location.reload(); }
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Submit new cert
+async function submitNewCert() {
+  const fd = new FormData();
+  fd.append('name', document.getElementById('newCertName').value);
+  fd.append('issuer', document.getElementById('newCertIssuer').value);
+  fd.append('issue_date', document.getElementById('newCertDate').value);
+  fd.append('credential_id', document.getElementById('newCertId').value);
+
+  try {
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/certification/save/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) { closeCertModal(); window.location.reload(); }
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Delete experience
+async function deleteExperience(expId) {
+  if (!confirm('Delete this experience?')) return;
+  try {
+    const fd = new FormData();
+    const resp = await cfFetch(`/dashboard/resumes/${RESUME_PK}/experience/${expId}/delete/`, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.success) { document.getElementById('exp-'+expId).remove(); showToast('Deleted', 'success'); }
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Save version
+async function saveVersion() {
+  const label = prompt('Version label (optional):', `Version ${new Date().toLocaleDateString()}`);
+  if (label === null) return;
+  const fd = new FormData();
+  fd.append('label', label);
+
+  try {
+    const resp = await cfFetch(`/versions/${RESUME_PK}/create/`, { method: 'POST', body: fd, headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await resp.json();
+    if (data.success) showToast(`✅ ${data.label} saved!`, 'success');
+    else showToast(data.error || 'Error', 'error');
+  } catch (e) { showToast('Error', 'error'); }
+}
+
+// Toast
+function showToast(msg, type = 'info') {
+  const colors = { success: '#10b981', error: '#ef4444', info: '#6366f1' };
+  const toast = document.createElement('div');
+  toast.style.cssText = `position:fixed;bottom:20px;right:20px;padding:12px 20px;border-radius:10px;font-size:0.875rem;font-weight:500;z-index:999;background:${colors[type]};color:white;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:slideUp 0.3s ease;`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.3s'; setTimeout(()=>toast.remove(),300); }, 3000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,1361 @@
+{% extends 'base.html' %}
+{% block title %}{% if resume %}Edit Resume{% else %}New Resume{% endif %} — CareerForge{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Layout ── */
+.builder-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+.builder-left {
+  overflow-y: auto;
+  border-right: 1px solid rgba(255,255,255,0.07);
+  padding: 24px 28px 80px;
+}
+.builder-right {
+  overflow-y: auto;
+  background: #e8edf2;
+  padding: 20px;
+  position: relative;
+}
+
+/* ── Preview pane ── */
+.preview-shell {
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.18);
+  min-height: 297mm;
+  width: 100%;
+  overflow: hidden;
+  transform-origin: top center;
+}
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+}
+.preview-label {
+  font-size: .72rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.live-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #0ecb81;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── ATS sidebar widget ── */
+.ats-widget {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(18,18,31,0.7);
+  padding: 16px;
+  margin-bottom: 18px;
+}
+.ats-score-ring {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne',sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 3px solid;
+}
+
+/* ── Tab nav ── */
+.tab-nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  padding: 4px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 7px 4px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: .75rem;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all .18s;
+  white-space: nowrap;
+}
+.tab-btn.active {
+  background: rgba(124,92,252,.2);
+  color: #a78bfa;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Form fields ── */
+.cf-input {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  color: #e2e8f0;
+  padding: 9px 12px;
+  font-size: .85rem;
+  transition: border-color .18s;
+  outline: none;
+  font-family: inherit;
+}
+.cf-input:focus { border-color: rgba(124,92,252,.5); }
+.cf-label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-bottom: 5px;
+}
+.cf-row { margin-bottom: 14px; }
+.cf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── AI toolbar ── */
+.ai-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: rgba(124,92,252,.07);
+  border: 1px solid rgba(124,92,252,.18);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(124,92,252,.3);
+  background: rgba(124,92,252,.12);
+  color: #a78bfa;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .18s;
+}
+.ai-btn:hover { background: rgba(124,92,252,.22); border-color: #7c5cfc; }
+.ai-btn.green { border-color: rgba(14,203,129,.3); background: rgba(14,203,129,.1); color: #0ecb81; }
+.ai-btn.green:hover { background: rgba(14,203,129,.18); }
+.ai-btn.blue  { border-color: rgba(0,212,255,.3);  background: rgba(0,212,255,.1);  color: #00d4ff; }
+.ai-btn.blue:hover  { background: rgba(0,212,255,.18); }
+
+/* ── Modal ── */
+.cf-modal-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.65);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.cf-modal-backdrop.open { display: flex; }
+.cf-modal {
+  background: #0f0f1a;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 18px;
+  padding: 28px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 88vh;
+  overflow-y: auto;
+  position: relative;
+}
+.cf-modal h2 {
+  font-family: 'Syne',sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  margin-bottom: 18px;
+}
+.cf-modal-close {
+  position: absolute;
+  top: 16px; right: 18px;
+  background: rgba(255,255,255,.06);
+  border: none;
+  color: #94a3b8;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Keyword chips ── */
+.kw-chip {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: .72rem;
+  font-weight: 600;
+  margin: 2px;
+}
+.kw-match  { background: rgba(14,203,129,.12); border: 1px solid rgba(14,203,129,.3); color: #0ecb81; }
+.kw-miss   { background: rgba(240,68,68,.12);  border: 1px solid rgba(240,68,68,.3);  color: #f87171; }
+
+/* ── Saving indicator ── */
+#save-status {
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 100px;
+  transition: all .3s;
+}
+.status-saved   { background: rgba(14,203,129,.12); color: #0ecb81; border: 1px solid rgba(14,203,129,.25); }
+.status-saving  { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.25); }
+.status-unsaved { background: rgba(240,68,68,.12);  color: #f87171; border: 1px solid rgba(240,68,68,.25); }
+
+/* ── Sticky save bar ── */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  background: rgba(8,8,18,.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(255,255,255,.07);
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -28px;
+  padding: 12px 28px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="builder-shell">
+
+  <!-- ═══════════════════════════════ LEFT — EDITOR ═══════════════════════ -->
+  <div class="builder-left">
+
+    <!-- AI toolbar -->
+    <div class="ai-toolbar">
+      <span style="font-size:.72rem;font-weight:800;color:#7c5cfc;align-self:center;margin-right:4px;">⚡ AI</span>
+      <button class="ai-btn" onclick="openModal('modal-jd')">
+        <i class="fas fa-crosshairs"></i> JD Match
+      </button>
+      <button class="ai-btn blue" onclick="openModal('modal-cover')">
+        <i class="fas fa-envelope"></i> Cover Letter
+      </button>
+      {% if resume %}
+      <button class="ai-btn green" onclick="runAIOptimize()">
+        <i class="fas fa-magic"></i> AI Optimize
+      </button>
+      <button class="ai-btn" style="background:rgba(99,102,241,.15);border-color:rgba(99,102,241,.4);color:#818cf8;" onclick="openModal('modal-import')">
+        <i class="fas fa-file-import"></i> Import
+      </button>
+      {% endif %}
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+        <span id="save-status" class="status-unsaved">Unsaved</span>
+        {% if resume %}
+        <span style="font-size:.72rem;color:#475569;">ATS: <strong id="ats-badge" style="color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">{{ resume.ats_score|default:"—" }}</strong></span>
+        {% endif %}
+      </div>
+    </div>
+
+    <form id="resume-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="template"     id="f-template"    value="{{ resume.template|default:'classic_professional' }}">
+      <input type="hidden" name="accent_color" id="f-accent"      value="{{ resume.accent_color|default:'#6366f1' }}">
+      <input type="hidden" name="work_experience_json"  id="f-work"  value="{{ resume.work_experience_json|default:'[]' }}">
+      <input type="hidden" name="education_json"        id="f-edu"   value="{{ resume.education_json|default:'[]' }}">
+      <input type="hidden" name="projects_json"         id="f-proj"  value="{{ resume.projects_json|default:'[]' }}">
+      <input type="hidden" name="certifications_json"   id="f-certs" value="{{ resume.certifications_json|default:'[]' }}">
+      <input type="hidden" name="languages_json"        id="f-langs" value="{{ resume.languages_json|default:'[]' }}">
+
+      <!-- Tab nav -->
+      <div class="tab-nav">
+        <button type="button" class="tab-btn active" onclick="switchTab('basics',this)">Basics</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('experience',this)">Experience</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('education',this)">Education</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('skills',this)">Skills</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('projects',this)">Projects</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('certs',this)">Certs</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('languages',this)">Languages</button>
+        <button type="button" class="tab-btn"        onclick="switchTab('photo',this)">Photo</button>
+      </div>
+
+      <!-- ── BASICS ── -->
+      <div class="tab-panel active" id="tab-basics">
+        <div class="cf-row"><label class="cf-label">Resume Title</label>
+          <input class="cf-input preview-trigger" name="title" value="{{ resume.title|default:'' }}" placeholder="e.g. Senior Engineer @ Google">
+        </div>
+        <div class="cf-grid-2">
+          <div class="cf-row"><label class="cf-label">Full Name</label>
+            <input class="cf-input preview-trigger" name="full_name" value="{{ resume.full_name|default:'' }}" placeholder="Alexandra Chen">
+          </div>
+          <div class="cf-row"><label class="cf-label">Job Title / Role</label>
+            <input class="cf-input preview-trigger" name="job_title" value="{{ resume.job_title|default:'' }}" placeholder="Senior Software Engineer">
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="cf-row"><label class="cf-label">Email</label>
+            <input class="cf-input preview-trigger" name="email" value="{{ resume.email|default:'' }}" type="email">
+          </div>
+          <div class="cf-row"><label class="cf-label">Phone</label>
+            <input class="cf-input preview-trigger" name="phone" value="{{ resume.phone|default:'' }}" placeholder="+1 (555) 000-0000">
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="cf-row"><label class="cf-label">Location</label>
+            <input class="cf-input preview-trigger" name="location" value="{{ resume.location|default:'' }}" placeholder="San Francisco, CA">
+          </div>
+          <div class="cf-row"><label class="cf-label">LinkedIn URL</label>
+            <input class="cf-input preview-trigger" name="linkedin_url" value="{{ resume.linkedin_url|default:'' }}" placeholder="linkedin.com/in/...">
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="cf-row"><label class="cf-label">GitHub URL</label>
+            <input class="cf-input preview-trigger" name="github_url" value="{{ resume.github_url|default:'' }}">
+          </div>
+          <div class="cf-row"><label class="cf-label">Portfolio URL</label>
+            <input class="cf-input preview-trigger" name="portfolio_url" value="{{ resume.portfolio_url|default:'' }}">
+          </div>
+        </div>
+        <div class="cf-row">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+            <label class="cf-label" style="margin-bottom:0;">Professional Summary</label>
+            {% if resume %}
+            <button type="button" class="ai-btn" style="padding:4px 10px;font-size:.7rem;" onclick="aiWriteSummary()">
+              <i class="fas fa-magic"></i> AI Write
+            </button>
+            {% endif %}
+          </div>
+          <textarea class="cf-input preview-trigger" name="professional_summary" id="professional_summary" rows="4"
+                    placeholder="Write a compelling 2-3 sentence summary...">{{ resume.professional_summary|default:'' }}</textarea>
+          <div id="summary-loading" style="display:none;font-size:.72rem;color:#a78bfa;margin-top:5px;">
+            <i class="fas fa-circle-notch fa-spin"></i> AI is writing your summary...
+          </div>
+        </div>
+        <div class="cf-row"><label class="cf-label">Domain</label>
+          <select class="cf-input preview-trigger" name="domain">
+            {% for val, label in domain_choices %}
+            <option value="{{ val }}" {% if resume.domain == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- ── EXPERIENCE ── -->
+      <div class="tab-panel" id="tab-experience">
+        <div id="exp-list"></div>
+        <button type="button" class="ai-btn" style="width:100%;justify-content:center;margin-top:8px;" onclick="addExp()">
+          <i class="fas fa-plus"></i> Add Position
+        </button>
+      </div>
+
+      <!-- ── EDUCATION ── -->
+      <div class="tab-panel" id="tab-education">
+        <div id="edu-list"></div>
+        <button type="button" class="ai-btn" style="width:100%;justify-content:center;margin-top:8px;" onclick="addEdu()">
+          <i class="fas fa-plus"></i> Add Education
+        </button>
+      </div>
+
+      <!-- ── SKILLS ── -->
+      <div class="tab-panel" id="tab-skills">
+        <div class="cf-row"><label class="cf-label">Skills (comma-separated)</label>
+          <textarea class="cf-input preview-trigger" name="skills_raw" id="skills-input" rows="4"
+                    placeholder="Python, React, TypeScript, AWS, Docker...">{{ resume.skills_raw|default:'' }}</textarea>
+        </div>
+        <p style="color:#475569;font-size:.75rem;margin-top:-8px;">Separate each skill with a comma.</p>
+      </div>
+
+      <!-- ── PROJECTS ── -->
+      <div class="tab-panel" id="tab-projects">
+        <div id="proj-list"></div>
+        <button type="button" class="ai-btn" style="width:100%;justify-content:center;margin-top:8px;" onclick="addProj()">
+          <i class="fas fa-plus"></i> Add Project
+        </button>
+      </div>
+
+      <!-- ── CERTIFICATIONS ── -->
+      <div class="tab-panel" id="tab-certs">
+        <div id="cert-list"></div>
+        <button type="button" class="ai-btn" style="width:100%;justify-content:center;margin-top:8px;" onclick="addCert()">
+          <i class="fas fa-plus"></i> Add Certification
+        </button>
+      </div>
+
+      <!-- ── LANGUAGES ── -->
+      <div class="tab-panel" id="tab-languages">
+        <p style="color:#94a3b8;font-size:.75rem;margin-bottom:12px;">Add languages you speak and your proficiency level.</p>
+        <div id="lang-list"></div>
+        <button type="button" class="ai-btn" style="width:100%;justify-content:center;margin-top:8px;" onclick="addLang()">
+          <i class="fas fa-plus"></i> Add Language
+        </button>
+      </div>
+
+      <!-- ── PHOTO ── -->
+      <div class="tab-panel" id="tab-photo">
+        <p style="color:#94a3b8;font-size:.75rem;margin-bottom:16px;">Upload a professional headshot. Shown on templates that support photos.</p>
+
+        {% if resume and resume.photo and resume.photo.name %}
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:14px;background:#1e293b;border-radius:8px;border:1px solid #334155;">
+          <img src="{{ resume.photo.url }}" id="photo-preview-img"
+               style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #3b82f6;flex-shrink:0;">
+          <div>
+            <p style="font-size:.82rem;font-weight:600;color:#e2e8f0;margin-bottom:4px;">Photo uploaded ✓</p>
+            <p style="font-size:.72rem;color:#64748b;margin-bottom:10px;">Looking professional!</p>
+            <button type="button" onclick="removePhoto()"
+                    style="font-size:.72rem;padding:4px 12px;background:transparent;border:1px solid #ef4444;color:#ef4444;border-radius:5px;cursor:pointer;">
+              <i class="fas fa-trash"></i> Remove Photo
+            </button>
+          </div>
+        </div>
+        {% else %}
+        <div id="photo-preview-box" style="display:none;flex-direction:row;align-items:center;gap:16px;margin-bottom:18px;padding:14px;background:#1e293b;border-radius:8px;border:1px solid #334155;">
+          <img id="photo-preview-img" src="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #3b82f6;flex-shrink:0;">
+          <div>
+            <p style="font-size:.82rem;font-weight:600;color:#e2e8f0;margin-bottom:4px;">Preview</p>
+            <button type="button" onclick="clearPhotoInput()"
+                    style="font-size:.72rem;padding:4px 12px;background:transparent;border:1px solid #ef4444;color:#ef4444;border-radius:5px;cursor:pointer;">
+              <i class="fas fa-times"></i> Clear
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        <input type="hidden" name="remove_photo" id="remove_photo_flag" value="0">
+
+        <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+                      border:2px dashed #334155;border-radius:10px;padding:28px;cursor:pointer;
+                      background:#0f172a;transition:border-color .2s;" id="photo-drop-area"
+               onmouseenter="this.style.borderColor='#3b82f6'" onmouseleave="this.style.borderColor='#334155'">
+          <i class="fas fa-camera" style="font-size:2rem;color:#475569;"></i>
+          <span style="font-size:.82rem;color:#64748b;font-weight:500;">Click to upload photo</span>
+          <span style="font-size:.7rem;color:#475569;">JPG, PNG · Max 5MB · Recommended: square crop</span>
+          <input type="file" name="photo" id="photo-input" accept="image/*"
+                 style="display:none;" onchange="previewPhoto(this)">
+        </label>
+
+        <div style="margin-top:14px;padding:12px;background:#1e293b;border-radius:6px;border-left:3px solid #3b82f6;">
+          <p style="font-size:.73rem;color:#94a3b8;line-height:1.6;">
+            💡 <strong style="color:#e2e8f0;">Tips:</strong> Use a square headshot with good lighting.
+            Avoid busy backgrounds. A plain white or office background works best.
+            Not all templates show the photo — check the preview after saving.
+          </p>
+        </div>
+      </div>
+
+      <!-- Save bar -->
+      <div class="save-bar">
+        <div style="display:flex;gap:8px;">
+          {% if resume %}
+          <a href="{% url 'change_template' resume.pk %}" class="ai-btn">
+            <i class="fas fa-th-large"></i> Template
+          </a>
+          <a href="{% url 'export_pdf' resume.pk %}" class="ai-btn green" target="_blank">
+            <i class="fas fa-file-pdf"></i> PDF
+          </a>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn-primary" style="padding:10px 28px;">
+          <i class="fas fa-save"></i> Save Resume
+        </button>
+      </div>
+    </form>
+  </div><!-- /left -->
+
+  <!-- ═══════════════════════════════ RIGHT — LIVE PREVIEW ══════════════ -->
+  <div class="builder-right">
+    <div class="preview-toolbar">
+      <div class="preview-label">
+        <div class="live-dot"></div>
+        Live Preview
+      </div>
+      <div style="font-size:.7rem;color:#475569;">Updates as you type</div>
+    </div>
+
+    {% if resume %}
+    <!-- ATS widget -->
+    <div class="ats-widget" id="ats-widget">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+        <div class="ats-score-ring" id="ats-ring"
+             style="color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};
+                    border-color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">
+          <span id="ats-score-num">{{ resume.ats_score|default:"—" }}</span>
+        </div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:#e2e8f0;">ATS Score</div>
+          <div style="font-size:.72rem;color:#64748b;">Auto-updates on save</div>
+        </div>
+        <div id="ats-spinner" style="display:none;margin-left:auto;">
+          <i class="fas fa-circle-notch fa-spin" style="color:#7c5cfc;"></i>
+        </div>
+      </div>
+      <div id="ats-feedback" style="font-size:.72rem;color:#64748b;line-height:1.6;"></div>
+    </div>
+    {% endif %}
+
+    <!-- Preview frame -->
+    <div class="preview-shell" id="preview-frame">
+      {% if resume %}
+        {% with t=resume.template %}
+          {% if t == 'tech_modern' %}        {% include 'resumes/partials/tech_modern.html' %}
+          {% elif t == 'tech_minimal' %}     {% include 'resumes/partials/tech_minimal.html' %}
+          {% elif t == 'data_science' %}     {% include 'resumes/partials/data_science.html' %}
+          {% elif t == 'devops_cloud' %}     {% include 'resumes/partials/devops_cloud.html' %}
+          {% elif t == 'finance_executive' %}{% include 'resumes/partials/finance_executive.html' %}
+          {% elif t == 'mba_consulting' %}   {% include 'resumes/partials/mba_consulting.html' %}
+          {% elif t == 'startup_growth' %}   {% include 'resumes/partials/startup_growth.html' %}
+          {% elif t == 'creative_portfolio' %}{% include 'resumes/partials/creative_portfolio.html' %}
+          {% elif t == 'marketing_digital' %}{% include 'resumes/partials/marketing_digital.html' %}
+          {% elif t == 'healthcare_clinical' %}{% include 'resumes/partials/healthcare_clinical.html' %}
+          {% elif t == 'academic_research' %}{% include 'resumes/partials/academic_research.html' %}
+          {% elif t == 'executive_premium' %}{% include 'resumes/partials/executive_premium.html' %}
+          {% else %}                         {% include 'resumes/partials/classic_professional.html' %}
+          {% endif %}
+        {% endwith %}
+      {% else %}
+        <div style="height:400px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#475569;">
+          <i class="fas fa-file-alt" style="font-size:2.5rem;opacity:.3;"></i>
+          <p style="font-size:.85rem;">Save your resume to see a live preview</p>
+        </div>
+      {% endif %}
+    </div>
+  </div><!-- /right -->
+
+</div><!-- /builder-shell -->
+
+
+<!-- ════════════════════ MODAL: JD MATCHER ════════════════════ -->
+<div class="cf-modal-backdrop" id="modal-jd">
+  <div class="cf-modal">
+    <button class="cf-modal-close" onclick="closeModal('modal-jd')">✕</button>
+    <h2><i class="fas fa-crosshairs" style="color:#a78bfa;margin-right:8px;"></i>Job Description Matcher</h2>
+
+    <div class="cf-row"><label class="cf-label">Paste Job Description</label>
+      <textarea class="cf-input" id="jd-input" rows="8"
+                placeholder="Paste the full job description here..."></textarea>
+    </div>
+    <button class="btn-primary" style="width:100%;" onclick="runJDMatch()">
+      <i class="fas fa-magic"></i> Analyse Match
+    </button>
+
+    <div id="jd-loading" style="display:none;text-align:center;padding:20px;color:#7c5cfc;">
+      <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+      <p style="margin-top:10px;font-size:.85rem;">Analysing match...</p>
+    </div>
+
+    <div id="jd-results" style="display:none;margin-top:20px;">
+      <!-- Score bar -->
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div class="ats-score-ring" id="jd-score-ring" style="width:72px;height:72px;font-size:1.4rem;"></div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:#e2e8f0;" id="jd-score-label"></div>
+          <div style="font-size:.78rem;color:#64748b;margin-top:3px;" id="jd-summary"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:.72rem;font-weight:700;color:#0ecb81;text-transform:uppercase;letter-spacing:.6px;margin-bottom:7px;">✓ Matched Keywords</div>
+          <div id="jd-matched"></div>
+        </div>
+        <div>
+          <div style="font-size:.72rem;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:.6px;margin-bottom:7px;">✗ Missing Keywords</div>
+          <div id="jd-missing"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:.72rem;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;">⚡ Suggested Bullet Rewrites</div>
+        <div id="jd-bullets" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════ MODAL: COVER LETTER ════════════════════ -->
+<div class="cf-modal-backdrop" id="modal-cover">
+  <div class="cf-modal">
+    <button class="cf-modal-close" onclick="closeModal('modal-cover')">✕</button>
+    <h2><i class="fas fa-envelope" style="color:#00d4ff;margin-right:8px;"></i>Cover Letter Generator</h2>
+
+    <div class="cf-grid-2">
+      <div class="cf-row"><label class="cf-label">Job Title</label>
+        <input class="cf-input" id="cl-title" placeholder="Senior Engineer">
+      </div>
+      <div class="cf-row"><label class="cf-label">Company Name</label>
+        <input class="cf-input" id="cl-company" placeholder="Stripe">
+      </div>
+    </div>
+    <div class="cf-row"><label class="cf-label">Job Description (optional — improves quality)</label>
+      <textarea class="cf-input" id="cl-jd" rows="4" placeholder="Paste the job description for a more tailored letter..."></textarea>
+    </div>
+    <div class="cf-row"><label class="cf-label">Tone</label>
+      <select class="cf-input" id="cl-tone">
+        <option value="professional">Professional</option>
+        <option value="enthusiastic">Enthusiastic</option>
+        <option value="concise">Concise</option>
+        <option value="confident">Confident</option>
+      </select>
+    </div>
+    <button class="btn-primary" style="width:100%;margin-bottom:16px;" onclick="runCoverLetter()">
+      <i class="fas fa-magic"></i> Generate Cover Letter
+    </button>
+
+    <div id="cl-loading" style="display:none;text-align:center;padding:20px;color:#00d4ff;">
+      <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+      <p style="margin-top:10px;font-size:.85rem;">Writing your cover letter...</p>
+    </div>
+
+    <div id="cl-result" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div style="font-size:.72rem;font-weight:700;color:#00d4ff;text-transform:uppercase;letter-spacing:.6px;">Generated Cover Letter</div>
+        <button class="ai-btn blue" style="font-size:.7rem;padding:4px 10px;" onclick="copyCoverLetter()">
+          <i class="fas fa-copy"></i> Copy
+        </button>
+      </div>
+      <textarea class="cf-input" id="cl-output" rows="14" style="font-size:.82rem;line-height:1.7;resize:vertical;"></textarea>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════ AI OPTIMIZE OVERLAY ════════════════════ -->
+<div id="ai-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;">
+  <div style="background:#0f0f1a;border:1px solid rgba(124,92,252,.3);border-radius:18px;padding:32px;text-align:center;max-width:380px;width:90%;">
+    <i class="fas fa-magic fa-2x" style="color:#7c5cfc;margin-bottom:14px;"></i>
+    <h3 style="font-family:'Syne',sans-serif;color:#e2e8f0;margin-bottom:8px;">AI Optimizing…</h3>
+    <p id="ai-status" style="color:#64748b;font-size:.85rem;">Analysing your resume content...</p>
+    <div style="margin-top:16px;height:3px;background:rgba(124,92,252,.15);border-radius:2px;overflow:hidden;">
+      <div id="ai-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#7c5cfc,#00d4ff);border-radius:2px;transition:width 1s;"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════ IMPORT MODAL ════════════════════ -->
+<div class="cf-modal-backdrop" id="modal-import">
+  <div class="cf-modal" style="max-width:600px;width:95%;">
+    <button class="cf-modal-close" onclick="closeModal('modal-import')">✕</button>
+    <h2 style="margin-bottom:6px;"><i class="fas fa-file-import" style="color:#818cf8;margin-right:8px;"></i>Import Resume</h2>
+    <p style="font-size:.78rem;color:#64748b;margin-bottom:18px;">Paste your LinkedIn profile text or any existing resume — AI will extract all sections automatically.</p>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid #1e293b;">
+      <button id="import-tab-li" onclick="switchImportTab('linkedin')"
+        style="padding:8px 18px;font-size:.78rem;font-weight:700;background:transparent;border:none;border-bottom:2px solid #818cf8;color:#818cf8;cursor:pointer;">
+        <i class="fab fa-linkedin"></i> LinkedIn
+      </button>
+      <button id="import-tab-text" onclick="switchImportTab('text')"
+        style="padding:8px 18px;font-size:.78rem;font-weight:700;background:transparent;border:none;border-bottom:2px solid transparent;color:#64748b;cursor:pointer;">
+        <i class="fas fa-paste"></i> Paste Resume Text
+      </button>
+    </div>
+
+    <!-- LinkedIn panel -->
+    <div id="import-panel-linkedin">
+      <p style="font-size:.75rem;color:#64748b;margin-bottom:8px;">
+        Go to your <strong style="color:#e2e8f0;">LinkedIn profile</strong> → click <strong style="color:#e2e8f0;">More → Save to PDF</strong>, 
+        or simply select all text on your profile page and paste it below.
+      </p>
+      <textarea id="li-text" class="cf-input" rows="10" style="font-size:.78rem;resize:vertical;"
+        placeholder="Paste your LinkedIn profile text here...&#10;&#10;Include: About, Experience, Education, Skills, Certifications, Languages, Projects..."></textarea>
+      <div id="li-error" style="display:none;color:#ef4444;font-size:.75rem;margin-top:6px;"></div>
+      <button onclick="runImport('linkedin')"
+        style="margin-top:12px;width:100%;padding:11px;background:linear-gradient(135deg,#6366f1,#818cf8);border:none;border-radius:8px;color:#fff;font-weight:700;font-size:.85rem;cursor:pointer;">
+        <i class="fas fa-magic"></i> Import from LinkedIn
+      </button>
+    </div>
+
+    <!-- Paste text panel -->
+    <div id="import-panel-text" style="display:none;">
+      <p style="font-size:.75rem;color:#64748b;margin-bottom:8px;">
+        Paste the full text of your <strong style="color:#e2e8f0;">existing resume</strong> (from Word, PDF, or any format). 
+        AI will extract and populate all sections.
+      </p>
+      <textarea id="paste-text" class="cf-input" rows="10" style="font-size:.78rem;resize:vertical;"
+        placeholder="Paste your full resume text here...&#10;&#10;Works with any format — just paste everything including name, contact, experience, education, skills, etc."></textarea>
+      <div id="paste-error" style="display:none;color:#ef4444;font-size:.75rem;margin-top:6px;"></div>
+      <button onclick="runImport('text')"
+        style="margin-top:12px;width:100%;padding:11px;background:linear-gradient(135deg,#0ea5e9,#6366f1);border:none;border-radius:8px;color:#fff;font-weight:700;font-size:.85rem;cursor:pointer;">
+        <i class="fas fa-magic"></i> Import Resume Text
+      </button>
+    </div>
+
+    <!-- Loading state -->
+    <div id="import-loading" style="display:none;text-align:center;padding:20px 0;">
+      <i class="fas fa-circle-notch fa-spin fa-2x" style="color:#818cf8;margin-bottom:12px;"></i>
+      <p style="color:#94a3b8;font-size:.82rem;">AI is reading your resume and extracting all sections…</p>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const RESUME_PK   = '{% if resume %}{{ resume.pk }}{% else %}null{% endif %}';
+const CSRF        = '{{ csrf_token }}';
+const PREVIEW_URL = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/preview-html/` : null;
+const ATS_URL     = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/auto-ats/`     : null;
+const JD_URL      = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/jd-match/`     : null;
+const COVER_URL   = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/cover-letter/` : null;
+const AI_OPT_URL  = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/ai-optimize/`  : null;
+const LI_URL      = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/linkedin-import/` : null;
+const PASTE_URL   = RESUME_PK ? `/dashboard/resumes/${RESUME_PK}/paste-import/`   : null;
+
+// ── Import modal tab switch ───────────────────────────────────────────────────
+function switchImportTab(tab) {
+  document.getElementById('import-panel-linkedin').style.display = tab==='linkedin' ? 'block' : 'none';
+  document.getElementById('import-panel-text').style.display     = tab==='text'     ? 'block' : 'none';
+  document.getElementById('import-tab-li').style.borderBottomColor    = tab==='linkedin' ? '#818cf8' : 'transparent';
+  document.getElementById('import-tab-li').style.color                 = tab==='linkedin' ? '#818cf8' : '#64748b';
+  document.getElementById('import-tab-text').style.borderBottomColor  = tab==='text'     ? '#818cf8' : 'transparent';
+  document.getElementById('import-tab-text').style.color               = tab==='text'     ? '#818cf8' : '#64748b';
+}
+
+// ── Apply ALL sections from parsed data ──────────────────────────────────────
+function applyImportData(d) {
+  const setField = (name, val) => {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (el && val) { el.value = val; el.dispatchEvent(new Event('input')); }
+  };
+
+  // Basics
+  setField('full_name',            d.full_name);
+  setField('job_title',            d.job_title);
+  setField('email',                d.email);
+  setField('phone',                d.phone);
+  setField('location',             d.location);
+  setField('linkedin_url',         d.linkedin_url);
+  setField('github_url',           d.github_url);
+  setField('portfolio_url',        d.portfolio_url);
+  setField('professional_summary', d.professional_summary);
+  setField('skills_raw',           d.skills_raw);
+
+  // Experience
+  if (d.work_experience_json?.length) {
+    setJSON('f-work', d.work_experience_json);
+    renderExp();
+  }
+  // Education
+  if (d.education_json?.length) {
+    setJSON('f-edu', d.education_json);
+    renderEdu();
+  }
+  // Projects
+  if (d.projects_json?.length) {
+    setJSON('f-proj', d.projects_json);
+    renderProj();
+  }
+  // Certifications
+  if (d.certifications_json?.length) {
+    setJSON('f-certs', d.certifications_json);
+    renderCert();
+  }
+  // Languages
+  if (d.languages_json?.length) {
+    setJSON('f-langs', d.languages_json);
+    renderLang();
+  }
+
+  schedulePreview();
+
+  // Count sections filled
+  const filled = [
+    d.full_name, d.professional_summary, d.skills_raw,
+    d.work_experience_json?.length, d.education_json?.length,
+    d.projects_json?.length, d.certifications_json?.length, d.languages_json?.length
+  ].filter(Boolean).length;
+
+  showToast(`✅ Imported! ${filled} sections filled — review and save.`, '#0ecb81');
+}
+
+// ── Run import (LinkedIn or paste text) ──────────────────────────────────────
+async function runImport(type) {
+  const isLinkedin = type === 'linkedin';
+  const textEl   = document.getElementById(isLinkedin ? 'li-text' : 'paste-text');
+  const errorEl  = document.getElementById(isLinkedin ? 'li-error' : 'paste-error');
+  const loading  = document.getElementById('import-loading');
+  const panels   = document.querySelectorAll('#import-panel-linkedin, #import-panel-text');
+  const url      = isLinkedin ? LI_URL : PASTE_URL;
+  const bodyKey  = isLinkedin ? 'linkedin_text' : 'paste_text';
+
+  const text = textEl.value.trim();
+  errorEl.style.display = 'none';
+
+  if (text.length < 50) {
+    errorEl.textContent = 'Please paste more text before importing.';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  // Show loading
+  panels.forEach(p => p.style.display = 'none');
+  loading.style.display = 'block';
+
+  try {
+    const res  = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ [bodyKey]: text }),
+    });
+    const json = await res.json();
+
+    if (!res.ok || json.error) throw new Error(json.error || 'Import failed');
+
+    closeModal('modal-import');
+    textEl.value = '';
+    applyImportData(json.data);
+
+  } catch(err) {
+    loading.style.display = 'none';
+    // Show the correct panel again
+    document.getElementById(isLinkedin ? 'import-panel-linkedin' : 'import-panel-text').style.display = 'block';
+    errorEl.textContent = err.message || 'Import failed. Try again.';
+    errorEl.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ── Toast helper ─────────────────────────────────────────────────────────────
+function showToast(msg, color='#0ecb81') {
+  const toast = document.createElement('div');
+  toast.textContent = msg;
+  Object.assign(toast.style, {
+    position:'fixed', bottom:'90px', left:'50%', transform:'translateX(-50%)',
+    background:`rgba(${color==='#0ecb81'?'14,203,129':'99,102,241'},.15)`,
+    border:`1px solid ${color}44`, color, padding:'10px 22px',
+    borderRadius:'100px', fontWeight:'700', fontSize:'.82rem', zIndex:'9999',
+    whiteSpace:'nowrap',
+  });
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+// ── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Modal helpers ────────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.cf-modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── Live preview ─────────────────────────────────────────────────────────────
+let previewTimer = null;
+function schedulePreview() {
+  if (!PREVIEW_URL) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(refreshPreview, 600);
+}
+async function refreshPreview() {
+  if (!PREVIEW_URL) return;
+  try {
+    const fd = new FormData(document.getElementById('resume-form'));
+    const r  = await fetch(PREVIEW_URL, {method:'POST', headers:{'X-CSRFToken':CSRF}, body: fd});
+    if (r.ok) document.getElementById('preview-frame').innerHTML = await r.text();
+  } catch(e) { console.warn('preview error', e); }
+}
+document.querySelectorAll('.preview-trigger').forEach(el => {
+  el.addEventListener('input', () => {
+    markUnsaved();
+    schedulePreview();
+  });
+});
+
+// ── Save status ──────────────────────────────────────────────────────────────
+function markUnsaved() {
+  const el = document.getElementById('save-status');
+  el.textContent = 'Unsaved';
+  el.className = 'status-unsaved';
+}
+function markSaving() {
+  const el = document.getElementById('save-status');
+  el.textContent = 'Saving…';
+  el.className = 'status-saving';
+}
+function markSaved() {
+  const el = document.getElementById('save-status');
+  el.textContent = 'Saved ✓';
+  el.className = 'status-saved';
+}
+
+// ── Auto-save on form submit + trigger ATS ───────────────────────────────────
+document.getElementById('resume-form').addEventListener('submit', function(e) {
+  markSaving();
+  // After form submits Django redirects, so ATS runs on page reload below
+});
+
+// Run ATS automatically if resume exists (on page load after save)
+{% if resume %}
+window.addEventListener('load', () => {
+  // Only run if resume has content
+  if ('{{ resume.professional_summary|default:"" }}'.length > 10) {
+    runAutoATS();
+  }
+});
+{% endif %}
+
+async function runAutoATS() {
+  if (!ATS_URL) return;
+  const spinner = document.getElementById('ats-spinner');
+  if (spinner) spinner.style.display = 'block';
+  try {
+    const r    = await fetch(ATS_URL, {method:'POST', headers:{'X-CSRFToken':CSRF}});
+    const data = await r.json();
+    if (data.score !== undefined) {
+      updateATSWidget(data.score, data.feedback || [], data.strengths || []);
+    }
+  } catch(e) { console.warn('ATS error', e); }
+  finally { if (spinner) spinner.style.display = 'none'; }
+}
+
+function updateATSWidget(score, feedback, strengths) {
+  const color = score >= 80 ? '#0ecb81' : score >= 60 ? '#f59e0b' : '#f04444';
+  const num   = document.getElementById('ats-score-num');
+  const ring  = document.getElementById('ats-ring');
+  const badge = document.getElementById('ats-badge');
+  const fb    = document.getElementById('ats-feedback');
+  if (num)   num.textContent = score;
+  if (ring)  { ring.style.color = color; ring.style.borderColor = color; }
+  if (badge) { badge.textContent = score; badge.style.color = color; }
+  if (fb && feedback.length) {
+    fb.innerHTML = '<strong style="color:#94a3b8;">Suggestions:</strong><ul style="margin:5px 0 0 14px;">'
+      + feedback.map(f => `<li>${f}</li>`).join('')
+      + '</ul>';
+  }
+}
+
+// ── JD Match ─────────────────────────────────────────────────────────────────
+async function runJDMatch() {
+  if (!JD_URL) { alert('Save your resume first.'); return; }
+  const jd = document.getElementById('jd-input').value.trim();
+  if (jd.length < 50) { alert('Please paste a full job description.'); return; }
+
+  document.getElementById('jd-loading').style.display = 'block';
+  document.getElementById('jd-results').style.display = 'none';
+
+  try {
+    const r    = await fetch(JD_URL, {
+      method:'POST',
+      headers:{'X-CSRFToken':CSRF,'Content-Type':'application/json'},
+      body: JSON.stringify({job_description: jd})
+    });
+    const data = await r.json();
+    if (data.error) { alert(data.error); return; }
+
+    const pct   = data.match_percent;
+    const color = pct >= 75 ? '#0ecb81' : pct >= 50 ? '#f59e0b' : '#f04444';
+    const ring  = document.getElementById('jd-score-ring');
+    ring.textContent = pct + '%';
+    ring.style.color = color;
+    ring.style.borderColor = color;
+
+    document.getElementById('jd-score-label').textContent =
+      pct >= 75 ? 'Strong Match' : pct >= 50 ? 'Moderate Match' : 'Weak Match';
+    document.getElementById('jd-summary').textContent = data.summary;
+
+    document.getElementById('jd-matched').innerHTML =
+      (data.matched_keywords || []).map(k => `<span class="kw-chip kw-match">${k}</span>`).join('');
+    document.getElementById('jd-missing').innerHTML =
+      (data.missing_keywords || []).map(k => `<span class="kw-chip kw-miss">${k}</span>`).join('');
+
+    document.getElementById('jd-bullets').innerHTML =
+      (data.rewritten_bullets || []).map(b =>
+        `<div style="background:rgba(124,92,252,.07);border:1px solid rgba(124,92,252,.18);border-radius:8px;padding:10px 14px;font-size:.8rem;color:#e2e8f0;line-height:1.6;">
+          <span style="color:#a78bfa;font-weight:700;margin-right:6px;">→</span>${b}
+        </div>`
+      ).join('');
+
+    document.getElementById('jd-results').style.display = 'block';
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { document.getElementById('jd-loading').style.display = 'none'; }
+}
+
+// ── Cover Letter ──────────────────────────────────────────────────────────────
+async function runCoverLetter() {
+  if (!COVER_URL) { alert('Save your resume first.'); return; }
+  const title   = document.getElementById('cl-title').value.trim();
+  const company = document.getElementById('cl-company').value.trim();
+  if (!title || !company) { alert('Please enter job title and company name.'); return; }
+
+  document.getElementById('cl-loading').style.display = 'block';
+  document.getElementById('cl-result').style.display  = 'none';
+
+  try {
+    const r    = await fetch(COVER_URL, {
+      method:'POST',
+      headers:{'X-CSRFToken':CSRF,'Content-Type':'application/json'},
+      body: JSON.stringify({
+        job_title:        title,
+        company_name:     company,
+        job_description:  document.getElementById('cl-jd').value,
+        tone:             document.getElementById('cl-tone').value,
+      })
+    });
+    const data = await r.json();
+    if (data.error) { alert(data.error); return; }
+    document.getElementById('cl-output').value = data.cover_letter;
+    document.getElementById('cl-result').style.display = 'block';
+  } catch(e) { alert('Error: ' + e.message); }
+  finally { document.getElementById('cl-loading').style.display = 'none'; }
+}
+
+function copyCoverLetter() {
+  const ta = document.getElementById('cl-output');
+  ta.select();
+  document.execCommand('copy');
+  alert('Cover letter copied to clipboard!');
+}
+
+// ── AI Optimize ───────────────────────────────────────────────────────────────
+async function runAIOptimize() {
+  if (!AI_OPT_URL) { alert('Save your resume first before using AI optimization.'); return; }
+  const overlay = document.getElementById('ai-overlay');
+  const bar     = document.getElementById('ai-bar');
+  const status  = document.getElementById('ai-status');
+  overlay.style.display = 'flex';
+  bar.style.width = '0%';
+  status.textContent = 'Analysing your resume...';
+  const t1 = setTimeout(() => { bar.style.width = '35%'; status.textContent = 'Rewriting bullets...'; }, 800);
+  const t2 = setTimeout(() => { bar.style.width = '70%'; status.textContent = 'Polishing summary...'; }, 2000);
+  try {
+    const r    = await fetch(AI_OPT_URL, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json'},
+      body: JSON.stringify({})
+    });
+    const data = await r.json();
+    clearTimeout(t1); clearTimeout(t2);
+
+    if (!data.success) {
+      overlay.style.display = 'none';
+      alert('AI Optimize failed: ' + (data.error || 'Unknown error'));
+      return;
+    }
+
+    bar.style.width = '100%';
+    status.textContent = '✅ Done! Updating...';
+    if (data.summary) {
+      const ta = document.querySelector('[name=professional_summary]');
+      if (ta) ta.value = data.summary;
+    }
+    if (data.skills) {
+      const sk = document.querySelector('[name=skills_raw]');
+      if (sk) sk.value = data.skills;
+    }
+    setTimeout(() => {
+      overlay.style.display = 'none';
+      refreshPreview();
+    }, 1200);
+  } catch(e) {
+    clearTimeout(t1); clearTimeout(t2);
+    overlay.style.display = 'none';
+    alert('AI optimize failed: ' + e.message);
+  }
+}
+
+// ── AI Write Summary ──────────────────────────────────────────────────────────
+async function aiWriteSummary() {
+  if (!AI_OPT_URL) { alert('Save your resume first.'); return; }
+  const loading = document.getElementById('summary-loading');
+  const ta      = document.getElementById('professional_summary');
+  loading.style.display = 'block';
+  ta.style.opacity = '0.4';
+  ta.disabled = true;
+  try {
+    const r    = await fetch(AI_OPT_URL, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json'},
+      body: JSON.stringify({summary_only: true})
+    });
+    const data = await r.json();
+    if (!data.success) {
+      alert('AI error: ' + (data.error || 'Unknown error'));
+      return;
+    }
+    if (data.summary) {
+      ta.value = data.summary;
+      ta.dispatchEvent(new Event('input')); // triggers live preview
+    }
+  } catch(e) {
+    alert('Failed: ' + e.message);
+  } finally {
+    loading.style.display = 'none';
+    ta.style.opacity = '1';
+    ta.disabled = false;
+  }
+}
+
+// ── Dynamic section builders ──────────────────────────────────────────────────
+function getJSON(id) {
+  try { return JSON.parse(document.getElementById(id).value || '[]'); } catch { return []; }
+}
+function setJSON(id, arr) {
+  document.getElementById(id).value = JSON.stringify(arr);
+}
+
+// Experience
+function renderExp() {
+  const items = getJSON('f-work');
+  document.getElementById('exp-list').innerHTML = items.map((e, i) => `
+    <div style="border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="color:#e2e8f0;font-size:.85rem;">${e.title || 'New Position'}</strong>
+        <button type="button" onclick="removeExp(${i})" style="background:none;border:none;color:#f04444;cursor:pointer;font-size:.8rem;">✕ Remove</button>
+      </div>
+      <div class="cf-grid-2">
+        <div class="cf-row"><label class="cf-label">Job Title</label>
+          <input class="cf-input" value="${e.title||''}" oninput="updateExp(${i},'title',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Company</label>
+          <input class="cf-input" value="${e.company||''}" oninput="updateExp(${i},'company',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Start Date</label>
+          <input class="cf-input" value="${e.start_date||''}" placeholder="Jan 2022" oninput="updateExp(${i},'start_date',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">End Date</label>
+          <input class="cf-input" value="${e.end_date||''}" placeholder="Present" oninput="updateExp(${i},'end_date',this.value)">
+        </div>
+      </div>
+      <div class="cf-row"><label class="cf-label">Location</label>
+        <input class="cf-input" value="${e.location||''}" oninput="updateExp(${i},'location',this.value)">
+      </div>
+      <div class="cf-row"><label class="cf-label">Bullets (one per line)</label>
+        <textarea class="cf-input" rows="4" oninput="updateExpBullets(${i},this.value)">${(e.bullets||[]).join('\n')}</textarea>
+      </div>
+    </div>`).join('');
+}
+function addExp()            { const a=getJSON('f-work'); a.push({title:'',company:'',start_date:'',end_date:'Present',location:'',bullets:[]}); setJSON('f-work',a); renderExp(); }
+function removeExp(i)        { const a=getJSON('f-work'); a.splice(i,1); setJSON('f-work',a); renderExp(); schedulePreview(); }
+function updateExp(i,k,v)    { const a=getJSON('f-work'); a[i][k]=v; setJSON('f-work',a); schedulePreview(); }
+function updateExpBullets(i,v){ const a=getJSON('f-work'); a[i].bullets=v.split('\n').filter(l=>l.trim()); setJSON('f-work',a); schedulePreview(); }
+
+// Education
+function renderEdu() {
+  const items = getJSON('f-edu');
+  document.getElementById('edu-list').innerHTML = items.map((e, i) => `
+    <div style="border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <strong style="color:#e2e8f0;font-size:.85rem;">${e.degree||'New Degree'}</strong>
+        <button type="button" onclick="removeEdu(${i})" style="background:none;border:none;color:#f04444;cursor:pointer;font-size:.8rem;">✕</button>
+      </div>
+      <div class="cf-grid-2">
+        <div class="cf-row"><label class="cf-label">Degree</label>
+          <input class="cf-input" value="${e.degree||''}" oninput="updateEdu(${i},'degree',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Field of Study</label>
+          <input class="cf-input" value="${e.field_of_study||''}" oninput="updateEdu(${i},'field_of_study',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Institution</label>
+          <input class="cf-input" value="${e.institution||''}" oninput="updateEdu(${i},'institution',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">GPA (optional)</label>
+          <input class="cf-input" value="${e.gpa||''}" oninput="updateEdu(${i},'gpa',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Start</label>
+          <input class="cf-input" value="${e.start_date||''}" placeholder="2016" oninput="updateEdu(${i},'start_date',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">End</label>
+          <input class="cf-input" value="${e.end_date||''}" placeholder="2020" oninput="updateEdu(${i},'end_date',this.value)">
+        </div>
+      </div>
+    </div>`).join('');
+}
+function addEdu()           { const a=getJSON('f-edu'); a.push({degree:'',field_of_study:'',institution:'',gpa:'',start_date:'',end_date:''}); setJSON('f-edu',a); renderEdu(); }
+function removeEdu(i)       { const a=getJSON('f-edu'); a.splice(i,1); setJSON('f-edu',a); renderEdu(); schedulePreview(); }
+function updateEdu(i,k,v)   { const a=getJSON('f-edu'); a[i][k]=v; setJSON('f-edu',a); schedulePreview(); }
+
+// Projects
+function renderProj() {
+  const items = getJSON('f-proj');
+  document.getElementById('proj-list').innerHTML = items.map((p, i) => `
+    <div style="border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <strong style="color:#e2e8f0;font-size:.85rem;">${p.name||'New Project'}</strong>
+        <button type="button" onclick="removeProj(${i})" style="background:none;border:none;color:#f04444;cursor:pointer;font-size:.8rem;">✕</button>
+      </div>
+      <div class="cf-row"><label class="cf-label">Project Name</label>
+        <input class="cf-input" value="${p.name||''}" oninput="updateProj(${i},'name',this.value)">
+      </div>
+      <div class="cf-row"><label class="cf-label">Technologies</label>
+        <input class="cf-input" value="${p.technologies||''}" oninput="updateProj(${i},'technologies',this.value)">
+      </div>
+      <div class="cf-row"><label class="cf-label">Description</label>
+        <textarea class="cf-input" rows="3" oninput="updateProj(${i},'description',this.value)">${p.description||''}</textarea>
+      </div>
+      <div class="cf-row"><label class="cf-label">URL (optional)</label>
+        <input class="cf-input" value="${p.url||''}" oninput="updateProj(${i},'url',this.value)">
+      </div>
+    </div>`).join('');
+}
+function addProj()          { const a=getJSON('f-proj'); a.push({name:'',technologies:'',description:'',url:''}); setJSON('f-proj',a); renderProj(); }
+function removeProj(i)      { const a=getJSON('f-proj'); a.splice(i,1); setJSON('f-proj',a); renderProj(); schedulePreview(); }
+function updateProj(i,k,v)  { const a=getJSON('f-proj'); a[i][k]=v; setJSON('f-proj',a); schedulePreview(); }
+
+// Certifications
+function renderCert() {
+  const items = getJSON('f-certs');
+  document.getElementById('cert-list').innerHTML = items.map((c, i) => `
+    <div style="border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <strong style="color:#e2e8f0;font-size:.85rem;">${c.name||'New Cert'}</strong>
+        <button type="button" onclick="removeCert(${i})" style="background:none;border:none;color:#f04444;cursor:pointer;font-size:.8rem;">✕</button>
+      </div>
+      <div class="cf-grid-2">
+        <div class="cf-row"><label class="cf-label">Certification Name</label>
+          <input class="cf-input" value="${c.name||''}" oninput="updateCert(${i},'name',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Issuer</label>
+          <input class="cf-input" value="${c.issuer||''}" oninput="updateCert(${i},'issuer',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Date</label>
+          <input class="cf-input" value="${c.date||''}" placeholder="Jan 2023" oninput="updateCert(${i},'date',this.value)">
+        </div>
+        <div class="cf-row"><label class="cf-label">Expiry (optional)</label>
+          <input class="cf-input" value="${c.expiry||''}" placeholder="Jan 2026" oninput="updateCert(${i},'expiry',this.value)">
+        </div>
+      </div>
+    </div>`).join('');
+}
+function addCert()          { const a=getJSON('f-certs'); a.push({name:'',issuer:'',date:'',expiry:''}); setJSON('f-certs',a); renderCert(); }
+function removeCert(i)      { const a=getJSON('f-certs'); a.splice(i,1); setJSON('f-certs',a); renderCert(); schedulePreview(); }
+function updateCert(i,k,v)  { const a=getJSON('f-certs'); a[i][k]=v; setJSON('f-certs',a); schedulePreview(); }
+
+// ── AI Write Summary ──────────────────────────────────────────────────────────
+async function aiWriteSummary() {
+  if (!AI_OPT_URL) { alert('Save your resume first.'); return; }
+  const loading = document.getElementById('summary-loading');
+  const ta      = document.getElementById('professional_summary');
+  loading.style.display = 'block';
+  ta.style.opacity = '0.4';
+  try {
+    const r    = await fetch(AI_OPT_URL, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json'},
+      body: JSON.stringify({summary_only: true})
+    });
+    const data = await r.json();
+    if (data.summary) {
+      ta.value = data.summary;
+      ta.dispatchEvent(new Event('input')); // triggers live preview
+    } else if (data.error) {
+      alert('AI error: ' + data.error);
+    }
+  } catch(e) {
+    alert('Failed: ' + e.message);
+  } finally {
+    loading.style.display = 'none';
+    ta.style.opacity = '1';
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderExp();
+renderEdu();
+renderProj();
+renderCert();
+
+// ── Languages ──────────────────────────────────────────────────────────────
+const PROFICIENCY_OPTIONS = ['Native','Fluent','Advanced','Intermediate','Basic'];
+
+function renderLang() {
+  const items = getJSON('f-langs');
+  const el = document.getElementById('lang-list');
+  if (!el) return;
+  el.innerHTML = items.map((l, i) => `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;background:#1e293b;padding:10px 12px;border-radius:7px;border:1px solid #334155;">
+      <input class="cf-input preview-trigger" style="flex:1;margin:0;" placeholder="Language (e.g. Spanish)"
+             value="${escHtml(l.language||'')}" oninput="updateLang(${i},'language',this.value)">
+      <select class="cf-input preview-trigger" style="width:150px;margin:0;" onchange="updateLang(${i},'proficiency',this.value)">
+        ${PROFICIENCY_OPTIONS.map(p=>`<option value="${p}" ${l.proficiency===p?'selected':''}>${p}</option>`).join('')}
+      </select>
+      <button type="button" onclick="removeLang(${i})"
+              style="background:transparent;border:none;color:#ef4444;cursor:pointer;font-size:1rem;padding:4px;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>`).join('');
+}
+
+function addLang()           { const a=getJSON('f-langs'); a.push({language:'',proficiency:'Fluent'}); setJSON('f-langs',a); renderLang(); }
+function removeLang(i)       { const a=getJSON('f-langs'); a.splice(i,1); setJSON('f-langs',a); renderLang(); schedulePreview(); }
+function updateLang(i,k,v)   { const a=getJSON('f-langs'); a[i][k]=v; setJSON('f-langs',a); schedulePreview(); }
+
+renderLang();
+
+// ── Photo preview & remove ─────────────────────────────────────────────────
+function previewPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Photo must be under 5MB.');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = document.getElementById('photo-preview-img');
+    const box = document.getElementById('photo-preview-box');
+    if (img) { img.src = e.target.result; }
+    if (box) { box.style.display = 'flex'; }
+    document.getElementById('remove_photo_flag').value = '0';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPhotoInput() {
+  const input = document.getElementById('photo-input');
+  const box   = document.getElementById('photo-preview-box');
+  if (input) input.value = '';
+  if (box)   box.style.display = 'none';
+}
+
+function removePhoto() {
+  document.getElementById('remove_photo_flag').value = '1';
+  // Submit immediately to remove from server
+  document.getElementById('resume-form').submit();
+}
+
+
+(function applyLinkedInImport() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.get('linkedin')) return;
+  const raw = sessionStorage.getItem('linkedin_import');
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    sessionStorage.removeItem('linkedin_import');
+    applyImportData(d);
+  } catch(e) { console.warn('LinkedIn import error', e); }
+})();
+</script>
+{% endblock %}

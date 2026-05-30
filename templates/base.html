@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CareerForge AI{% endblock %} | Intelligent Resume Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Syne', 'sans-serif'],
+                        'body': ['DM Sans', 'sans-serif'],
+                        'mono': ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cf: {
+                            bg: '#07070e', surface: '#0d0d18', card: '#12121f',
+                            border: '#1a1a2e', primary: '#7c5cfc', 'primary-glow': 'rgba(124,92,252,0.3)',
+                            accent: '#00d4ff', success: '#0ecb81', warning: '#f59e0b',
+                            danger: '#f04444', text: '#e2e8f0', muted: '#64748b', subtle: '#94a3b8',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow-pulse': 'glowPulse 2s ease-in-out infinite',
+                        'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'shimmer': 'shimmer 2s linear infinite',
+                    },
+                    keyframes: {
+                        float: { '0%,100%': {transform:'translateY(0)'}, '50%': {transform:'translateY(-8px)'} },
+                        glowPulse: { '0%,100%': {opacity:'0.6'}, '50%': {opacity:'1'} },
+                        slideUp: { '0%': {transform:'translateY(16px)',opacity:'0'}, '100%': {transform:'translateY(0)',opacity:'1'} },
+                        fadeIn: { '0%': {opacity:'0'}, '100%': {opacity:'1'} },
+                        shimmer: { '0%': {backgroundPosition:'-200% 0'}, '100%': {backgroundPosition:'200% 0'} },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --accent: #7c5cfc; --accent-rgb: 124, 92, 252; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'DM Sans', sans-serif; background: #07070e; color: #e2e8f0; min-height: 100vh; overflow-x: hidden; }
+        
+        /* Grid background */
+        .bg-grid { background-image: linear-gradient(rgba(124,92,252,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,92,252,0.04) 1px, transparent 1px); background-size: 40px 40px; }
+        
+        /* Glassmorphism */
+        .glass { background: rgba(13,13,24,0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.06); }
+        .glass-card { background: rgba(18,18,31,0.9); backdrop-filter: blur(16px); border: 1px solid rgba(124,92,252,0.15); transition: all 0.3s ease; }
+        .glass-card:hover { border-color: rgba(124,92,252,0.4); box-shadow: 0 0 30px rgba(124,92,252,0.1); }
+        
+        /* Neon glow effects */
+        .glow-primary { box-shadow: 0 0 20px rgba(124,92,252,0.4), 0 0 60px rgba(124,92,252,0.15); }
+        .glow-accent { box-shadow: 0 0 20px rgba(0,212,255,0.4); }
+        .text-glow { text-shadow: 0 0 20px rgba(124,92,252,0.6); }
+        
+        /* Gradient text */
+        .gradient-text { background: linear-gradient(135deg, #7c5cfc 0%, #00d4ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .gradient-text-warm { background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        
+        /* Sidebar */
+        #sidebar { width: 260px; min-height: 100vh; background: rgba(13,13,24,0.95); border-right: 1px solid rgba(124,92,252,0.1); position: fixed; left: 0; top: 0; z-index: 50; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        #main-content { margin-left: 260px; min-height: 100vh; }
+        @media (max-width: 768px) { #sidebar { transform: translateX(-100%); } #main-content { margin-left: 0; } #sidebar.open { transform: translateX(0); } }
+        
+        /* Nav items */
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px; color: #64748b; font-weight: 500; font-size: 0.875rem; transition: all 0.2s ease; cursor: pointer; text-decoration: none; margin-bottom: 2px; }
+        .nav-item:hover { background: rgba(124,92,252,0.1); color: #e2e8f0; }
+        .nav-item.active { background: rgba(124,92,252,0.15); color: #7c5cfc; border: 1px solid rgba(124,92,252,0.2); }
+        .nav-item .icon { width: 20px; text-align: center; }
+        
+        /* Buttons */
+        .btn-primary { background: linear-gradient(135deg, #7c5cfc, #5b3fd4); color: white; padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,92,252,0.5); background: linear-gradient(135deg, #8b6dff, #6b4fe4); }
+        .btn-secondary { background: rgba(124,92,252,0.1); color: #7c5cfc; border: 1px solid rgba(124,92,252,0.3); padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 0.875rem; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-secondary:hover { background: rgba(124,92,252,0.2); border-color: rgba(124,92,252,0.5); }
+        .btn-danger { background: rgba(240,68,68,0.1); color: #f04444; border: 1px solid rgba(240,68,68,0.3); padding: 8px 16px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+        .btn-danger:hover { background: rgba(240,68,68,0.2); }
+        
+        /* Form inputs */
+        .cf-input { background: rgba(18,18,31,0.8); border: 1px solid rgba(124,92,252,0.2); color: #e2e8f0; padding: 12px 16px; border-radius: 10px; width: 100%; font-size: 0.9rem; transition: all 0.2s ease; outline: none; }
+        .cf-input:focus { border-color: rgba(124,92,252,0.6); box-shadow: 0 0 0 3px rgba(124,92,252,0.1); }
+        .cf-input::placeholder { color: #64748b; }
+        .cf-label { font-size: 0.8rem; font-weight: 600; color: #94a3b8; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+        select.cf-input option { background: #12121f; color: #e2e8f0; }
+        textarea.cf-input { resize: vertical; min-height: 100px; }
+        
+        /* Stats card */
+        .stat-card { background: rgba(18,18,31,0.9); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 24px; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+        .stat-card.primary::before { background: linear-gradient(90deg, #7c5cfc, #00d4ff); }
+        .stat-card.success::before { background: linear-gradient(90deg, #0ecb81, #06b6d4); }
+        .stat-card.warning::before { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+        .stat-card.accent::before { background: linear-gradient(90deg, #00d4ff, #7c5cfc); }
+        
+        /* Resume card */
+        .resume-card { background: rgba(18,18,31,0.9); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; overflow: hidden; transition: all 0.3s ease; }
+        .resume-card:hover { border-color: rgba(124,92,252,0.3); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,92,252,0.15); }
+        
+        /* Progress bar */
+        .progress-bar { height: 8px; border-radius: 100px; background: rgba(255,255,255,0.06); overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 100px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Score circle */
+        .score-circle { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+        
+        /* Badge */
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 100px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em; }
+        .badge-purple { background: rgba(124,92,252,0.15); color: #a78bfa; border: 1px solid rgba(124,92,252,0.25); }
+        .badge-green { background: rgba(14,203,129,0.15); color: #34d399; border: 1px solid rgba(14,203,129,0.25); }
+        .badge-yellow { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+        .badge-red { background: rgba(240,68,68,0.15); color: #f87171; border: 1px solid rgba(240,68,68,0.25); }
+        .badge-gray { background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid rgba(100,116,139,0.25); }
+        .badge-blue { background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
+        
+        /* Alerts/messages */
+        .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.875rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; animation: slideUp 0.3s ease-out; }
+        .alert-success { background: rgba(14,203,129,0.1); border: 1px solid rgba(14,203,129,0.25); color: #34d399; }
+        .alert-error { background: rgba(240,68,68,0.1); border: 1px solid rgba(240,68,68,0.25); color: #f87171; }
+        .alert-info { background: rgba(124,92,252,0.1); border: 1px solid rgba(124,92,252,0.25); color: #a78bfa; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0d0d18; }
+        ::-webkit-scrollbar-thumb { background: rgba(124,92,252,0.3); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(124,92,252,0.5); }
+        
+        /* Loading skeleton */
+        .skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%); background-size: 200% 100%; animation: shimmer 2s linear infinite; border-radius: 8px; }
+        
+        /* Tab */
+        .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.2s; border: none; background: transparent; }
+        .tab-btn.active { background: rgba(124,92,252,0.15); color: #7c5cfc; }
+        .tab-btn:hover:not(.active) { color: #94a3b8; }
+        
+        /* Divider */
+        .cf-divider { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 24px 0; }
+        
+        /* Tooltip */
+        [data-tooltip] { position: relative; }
+        [data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: rgba(18,18,31,0.95); color: #e2e8f0; padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; white-space: nowrap; border: 1px solid rgba(124,92,252,0.2); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; }
+        [data-tooltip]:hover::after { opacity: 1; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-grid">
+    <!-- Ambient orbs -->
+    <div style="position:fixed;width:400px;height:400px;background:radial-gradient(circle,rgba(124,92,252,0.08),transparent);top:-100px;left:-100px;pointer-events:none;z-index:0;"></div>
+    <div style="position:fixed;width:300px;height:300px;background:radial-gradient(circle,rgba(0,212,255,0.05),transparent);bottom:100px;right:-50px;pointer-events:none;z-index:0;"></div>
+
+    {% if user.is_authenticated %}
+    <!-- Sidebar -->
+    <aside id="sidebar">
+        <!-- Logo -->
+        <div style="padding:24px 20px;border-bottom:1px solid rgba(124,92,252,0.1);">
+            <a href="{% url 'dashboard' %}" style="display:flex;align-items:center;gap:12px;text-decoration:none;">
+                <div style="width:36px;height:36px;background:linear-gradient(135deg,#7c5cfc,#00d4ff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;">⚡</div>
+                <div>
+                    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#e2e8f0;line-height:1;">CareerForge</div>
+                    <div style="font-size:0.65rem;color:#7c5cfc;font-weight:600;letter-spacing:0.1em;">AI PLATFORM</div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Navigation -->
+        <nav style="padding:16px 12px;flex:1;">
+            <div style="font-size:0.65rem;font-weight:700;color:#374151;letter-spacing:0.1em;text-transform:uppercase;padding:0 8px;margin-bottom:8px;">Main</div>
+            <a href="{% url 'dashboard' %}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-chart-pie"></i></span> Dashboard
+            </a>
+            <a href="{% url 'resume_list' %}" class="nav-item {% if active_page == 'resumes' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-file-alt"></i></span> My Resumes
+            </a>
+            <a href="{% url 'resume_builder' %}" class="nav-item {% if active_page == 'builder' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-magic"></i></span> Build Resume
+            </a>
+
+            <div style="font-size:0.65rem;font-weight:700;color:#374151;letter-spacing:0.1em;text-transform:uppercase;padding:0 8px;margin:16px 0 8px;">Tools</div>
+            <a href="{% url 'ats_analyzer' %}" class="nav-item {% if active_page == 'ats' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-search"></i></span> ATS Analyzer
+            </a>
+            <a href="{% url 'ats_history' %}" class="nav-item {% if active_page == 'ats_history' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-history"></i></span> ATS History
+            </a>
+
+            <div style="font-size:0.65rem;font-weight:700;color:#374151;letter-spacing:0.1em;text-transform:uppercase;padding:0 8px;margin:16px 0 8px;">Account</div>
+            <a href="{% url 'profile' %}" class="nav-item {% if active_page == 'profile' %}active{% endif %}">
+                <span class="icon"><i class="fas fa-user-circle"></i></span> Profile
+            </a>
+        </nav>
+
+        <!-- User card at bottom -->
+        <div style="padding:16px 12px;border-top:1px solid rgba(124,92,252,0.1);margin-top:auto;">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:rgba(124,92,252,0.06);">
+                <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7c5cfc,#00d4ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:white;flex-shrink:0;">
+                    {{ user.initials }}
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.8rem;font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ user.full_name }}</div>
+                    <div style="font-size:0.7rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ user.email }}</div>
+                </div>
+                <a href="{% url 'logout' %}" style="color:#64748b;font-size:0.8rem;" data-tooltip="Logout"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+            <!-- Plan badge -->
+            <div style="text-align:center;margin-top:8px;">
+                {% if user.subscription_plan == 'pro' %}
+                <span class="badge badge-purple"><i class="fas fa-crown"></i> Pro Plan</span>
+                {% elif user.subscription_plan == 'enterprise' %}
+                <span class="badge badge-yellow"><i class="fas fa-building"></i> Enterprise</span>
+                {% else %}
+                <span class="badge badge-gray">Free Plan</span>
+                {% endif %}
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main id="main-content" style="position:relative;z-index:1;">
+        <!-- Top bar -->
+        <header style="position:sticky;top:0;z-index:40;background:rgba(7,7,14,0.9);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.05);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button onclick="toggleSidebar()" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:1.1rem;display:none;" id="menu-btn"><i class="fas fa-bars"></i></button>
+                <h1 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:#e2e8f0;">{% block page_title %}Dashboard{% endblock %}</h1>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+                {% block header_actions %}{% endblock %}
+                <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;background:rgba(124,92,252,0.08);border:1px solid rgba(124,92,252,0.15);">
+                    <div style="width:6px;height:6px;border-radius:50%;background:#0ecb81;animation:glowPulse 2s infinite;"></div>
+                    <span style="font-size:0.75rem;color:#94a3b8;font-weight:500;">AI Ready</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        {% if messages %}
+        <div style="padding:16px 24px 0;">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}">
+                <i class="fas fa-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+                {{ message }}
+                <button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;opacity:0.7;"><i class="fas fa-times"></i></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Page content -->
+        <div style="padding:24px;" class="animate-fade-in">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    {% else %}
+    <!-- Non-authenticated pages -->
+    {% if messages %}
+    <div style="position:fixed;top:20px;right:20px;z-index:1000;max-width:360px;">
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}" style="margin-bottom:8px;">
+            <i class="fas fa-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <script>
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('open');
+        }
+        // Auto-dismiss messages
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(el => {
+                el.style.transition = 'opacity 0.5s';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 500);
+            });
+        }, 5000);
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

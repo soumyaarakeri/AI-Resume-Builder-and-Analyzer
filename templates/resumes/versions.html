@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Version History{% endblock %}
+{% block page_title %}Version Control{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'create_version' resume.pk %}" class="btn-primary" style="padding:8px 14px;font-size:0.8rem;"><i class="fas fa-code-branch"></i> New Version</a>
+{% endblock %}
+
+{% block content %}
+<p style="color:#64748b;margin-bottom:24px;font-size:0.88rem;">Track, compare, and restore previous versions of <strong style="color:#e2e8f0;">{{ resume.title }}</strong>. Every save creates a version checkpoint.</p>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+    <!-- Version List -->
+    <div>
+        <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#e2e8f0;margin-bottom:16px;"><i class="fas fa-history" style="color:#7c5cfc;margin-right:8px;"></i> All Versions ({{ all_versions.count }})</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            {% for version in all_versions %}
+            <div style="border-radius:12px;background:rgba(18,18,31,0.9);border:1px solid {% if version.is_current_version %}rgba(124,92,252,0.4){% else %}rgba(255,255,255,0.06){% endif %};padding:16px;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(124,92,252,0.3)'" onmouseout="this.style.borderColor='{% if version.is_current_version %}rgba(124,92,252,0.4){% else %}rgba(255,255,255,0.06){% endif %}'">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="width:32px;height:32px;border-radius:8px;background:{% if version.is_current_version %}rgba(124,92,252,0.2){% else %}rgba(100,116,139,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;color:{% if version.is_current_version %}#7c5cfc{% else %}#64748b{% endif %};">v{{ version.version_number }}</div>
+                        <div>
+                            <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;">Version {{ version.version_number }}{% if version.is_current_version %} <span class="badge badge-purple" style="font-size:0.65rem;">Current</span>{% endif %}</div>
+                            <div style="font-size:0.72rem;color:#64748b;">{{ version.updated_at|date:"M d, Y · g:i A" }}</div>
+                        </div>
+                    </div>
+                    {% if version.ats_score %}<span style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:{% if version.ats_score >= 80 %}#0ecb81{% elif version.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">{{ version.ats_score }}/100</span>{% endif %}
+                </div>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <a href="{% url 'resume_detail' version.pk %}" class="btn-secondary" style="padding:5px 10px;font-size:0.72rem;"><i class="fas fa-eye"></i> Preview</a>
+                    {% if not version.is_current_version %}
+                    <a href="{% url 'resume_builder' version.pk %}" class="btn-secondary" style="padding:5px 10px;font-size:0.72rem;"><i class="fas fa-edit"></i> Edit</a>
+                    <a href="{% url 'restore_version' version.pk %}" class="btn-secondary" style="padding:5px 10px;font-size:0.72rem;" onclick="return confirm('Restore v{{ version.version_number }}? A new version will be created.')"><i class="fas fa-undo"></i> Restore</a>
+                    {% endif %}
+                    <a href="{% url 'export_pdf' version.pk %}" class="btn-secondary" style="padding:5px 10px;font-size:0.72rem;color:#0ecb81;border-color:rgba(14,203,129,0.3);"><i class="fas fa-file-pdf"></i> PDF</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Compare panel -->
+    <div>
+        <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#e2e8f0;margin-bottom:16px;"><i class="fas fa-code-compare" style="color:#00d4ff;margin-right:8px;"></i> Compare Versions</h3>
+        <div class="glass-card" style="border-radius:16px;padding:20px;">
+            <form method="get">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                    <div>
+                        <label class="cf-label">Version A</label>
+                        <select name="compare_a" class="cf-input">
+                            {% for v in all_versions %}<option value="{{ v.pk }}" {% if request.GET.compare_a == v.pk|stringformat:"s" %}selected{% endif %}>v{{ v.version_number }}{% if v.is_current_version %} (Current){% endif %}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="cf-label">Version B</label>
+                        <select name="compare_b" class="cf-input">
+                            {% for v in all_versions %}<option value="{{ v.pk }}" {% if request.GET.compare_b == v.pk|stringformat:"s" %}selected{% endif %}>v{{ v.version_number }}{% if v.is_current_version %} (Current){% endif %}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-search"></i> Compare</button>
+            </form>
+        </div>
+
+        <!-- Diff output -->
+        {% if diff_result %}
+        <div class="glass-card" style="border-radius:16px;padding:20px;margin-top:16px;">
+            <h4 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#e2e8f0;margin-bottom:12px;">
+                Diff: v{{ diff_result.ver_a.version_number }} → v{{ diff_result.ver_b.version_number }}
+            </h4>
+            {% if diff_result.diff %}
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;line-height:1.6;background:rgba(7,7,14,0.8);border-radius:10px;padding:16px;overflow-x:auto;max-height:400px;overflow-y:auto;">
+                {{ diff_result.diff_html|safe }}
+            </div>
+            {% else %}
+            <p style="color:#64748b;font-size:0.85rem;text-align:center;padding:20px;">✨ No differences found between these versions.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Info -->
+        <div class="glass-card" style="border-radius:16px;padding:20px;margin-top:16px;background:linear-gradient(135deg,rgba(124,92,252,0.06),rgba(0,212,255,0.04));">
+            <h4 style="font-family:'Syne',sans-serif;font-size:0.8rem;font-weight:700;color:#e2e8f0;margin-bottom:10px;"><i class="fas fa-info-circle" style="color:#7c5cfc;"></i> Version Control Tips</h4>
+            <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;">
+                <li style="font-size:0.78rem;color:#94a3b8;"><i class="fas fa-dot-circle" style="color:#7c5cfc;margin-right:6px;font-size:0.6rem;"></i>Create a version before major changes</li>
+                <li style="font-size:0.78rem;color:#94a3b8;"><i class="fas fa-dot-circle" style="color:#7c5cfc;margin-right:6px;font-size:0.6rem;"></i>Each AI optimization creates a version checkpoint</li>
+                <li style="font-size:0.78rem;color:#94a3b8;"><i class="fas fa-dot-circle" style="color:#7c5cfc;margin-right:6px;font-size:0.6rem;"></i>Restoring creates a new version, never deletes history</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.diff-add { background: rgba(14,203,129,0.08); color: #34d399; padding: 2px 6px; border-radius: 2px; }
+.diff-remove { background: rgba(240,68,68,0.08); color: #f87171; padding: 2px 6px; border-radius: 2px; }
+.diff-info { color: #7c5cfc; padding: 2px 6px; }
+.diff-context { color: #64748b; padding: 2px 6px; }
+</style>
+{% endblock %}

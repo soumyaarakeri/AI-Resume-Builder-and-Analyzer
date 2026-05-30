@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}My Resumes{% endblock %}
+{% block page_title %}My Resumes{% endblock %}
+{% block header_actions %}
+<a href="{% url 'template_picker' %}" class="btn-primary" style="padding:8px 16px;font-size:0.8rem;"><i class="fas fa-th-large"></i> Choose Template</a>
+<a href="{% url 'resume_builder' %}" style="padding:8px 16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:10px;font-size:0.8rem;font-weight:600;text-decoration:none;"><i class="fas fa-plus"></i> Quick New</a>
+{% endblock %}
+{% block content %}
+{% if resumes %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+    {% for resume in resumes %}
+    <div class="resume-card" style="display:flex;flex-direction:column;">
+        <!-- Color header bar -->
+        <div style="height:4px;background:linear-gradient(90deg,{{ resume.accent_color }},{{ resume.accent_color }}66);"></div>
+        <div style="padding:20px;flex:1;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                <div>
+                    <h3 style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:#e2e8f0;margin-bottom:4px;">{{ resume.title }}</h3>
+                    <span class="badge badge-gray" style="font-size:0.7rem;">{{ resume.get_template_display }}</span>
+                    <span class="badge badge-purple" style="font-size:0.7rem;margin-left:4px;">{{ resume.get_domain_display }}</span>
+                </div>
+                {% if resume.ats_score %}
+                <div style="text-align:center;background:{% if resume.ats_score >= 80 %}rgba(14,203,129,0.1){% elif resume.ats_score >= 60 %}rgba(245,158,11,0.1){% else %}rgba(240,68,68,0.1){% endif %};border-radius:10px;padding:8px 12px;">
+                    <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:{% if resume.ats_score >= 80 %}#0ecb81{% elif resume.ats_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">{{ resume.ats_score }}</div>
+                    <div style="font-size:0.65rem;color:#64748b;">ATS</div>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if resume.full_name %}<p style="font-size:0.8rem;color:#64748b;margin-bottom:8px;"><i class="fas fa-user" style="margin-right:6px;"></i>{{ resume.full_name }}</p>{% endif %}
+
+            <!-- Progress -->
+            <div style="margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.72rem;color:#64748b;">Completion</span>
+                    <span style="font-size:0.72rem;color:#94a3b8;font-weight:600;">{{ resume.completion_percentage }}%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:{{ resume.completion_percentage }}%;background:{{ resume.accent_color }};"></div></div>
+            </div>
+
+            <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+                {% if resume.ai_optimized %}<span class="badge badge-purple" style="font-size:0.65rem;"><i class="fas fa-robot"></i> AI Optimized</span>{% endif %}
+                <span class="badge badge-gray" style="font-size:0.65rem;">v{{ resume.version_number }}</span>
+                <span class="badge badge-{% if resume.status == 'active' %}green{% else %}gray{% endif %}" style="font-size:0.65rem;">{{ resume.get_status_display }}</span>
+            </div>
+
+            <p style="font-size:0.72rem;color:#374151;">Updated {{ resume.updated_at|timesince }} ago</p>
+        </div>
+
+        <!-- Actions -->
+        <div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,0.05);display:flex;gap:8px;">
+            <a href="{% url 'resume_edit' resume.pk %}" class="btn-primary" style="flex:1;justify-content:center;padding:8px;font-size:0.8rem;"><i class="fas fa-edit"></i> Edit</>
+            <a href="{% url 'resume_detail' resume.pk %}" class="btn-secondary" style="padding:8px 12px;font-size:0.8rem;" data-tooltip="Preview"><i class="fas fa-eye"></i></a>
+            <a href="{% url 'export_pdf' resume.pk %}" class="btn-secondary" style="padding:8px 12px;font-size:0.8rem;color:#0ecb81;border-color:rgba(14,203,129,0.3);" data-tooltip="Export PDF"><i class="fas fa-file-pdf"></i></a>
+            <a href="{% url 'resume_versions' resume.pk %}" class="btn-secondary" style="padding:8px 12px;font-size:0.8rem;" data-tooltip="Versions"><i class="fas fa-code-branch"></i></a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:60px 20px;">
+    <div style="font-size:4rem;margin-bottom:16px;">📄</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:#e2e8f0;margin-bottom:8px;">No resumes yet</h3>
+    <p style="color:#64748b;font-size:0.9rem;margin-bottom:24px;">Create your first AI-optimized resume to get started.</p>
+    <a href="{% url 'resume_builder' %}" class="btn-primary"><i class="fas fa-magic"></i> Build First Resume</a>
+</div>
+{% endif %}
+{% endblock %}

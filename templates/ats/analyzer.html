@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}ATS Analyzer{% endblock %}
+{% block page_title %}ATS Score Analyzer{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;">
+    <p style="color:#64748b;margin-bottom:24px;font-size:0.9rem;">Upload your resume and paste a job description to get an instant ATS compatibility score with detailed improvement suggestions.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start;">
+        <!-- Upload form -->
+        <div class="glass-card" style="border-radius:16px;padding:28px;">
+            <form method="post" enctype="multipart/form-data" id="ats-form">
+                {% csrf_token %}
+                
+                <!-- Job Info -->
+                <div style="margin-bottom:20px;">
+                    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#e2e8f0;margin-bottom:16px;display:flex;align-items:center;gap:8px;"><span style="width:24px;height:24px;background:rgba(124,92,252,0.2);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;">1</span> Job Details</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                        <div>
+                            <label class="cf-label">Job Title</label>
+                            <input type="text" name="job_title" class="cf-input" placeholder="e.g. Senior Python Developer">
+                        </div>
+                        <div>
+                            <label class="cf-label">Company</label>
+                            <input type="text" name="company_name" class="cf-input" placeholder="e.g. Google, Microsoft">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="cf-label">Job Description <span style="color:#ef4444;">*</span></label>
+                        <textarea name="job_description" class="cf-input" rows="6" placeholder="Paste the full job description here. Include requirements, responsibilities, and qualifications for accurate ATS scoring..." required style="min-height:150px;"></textarea>
+                    </div>
+                </div>
+
+                <hr class="cf-divider">
+
+                <!-- Resume Upload -->
+                <div style="margin-bottom:20px;">
+                    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#e2e8f0;margin-bottom:16px;display:flex;align-items:center;gap:8px;"><span style="width:24px;height:24px;background:rgba(0,212,255,0.2);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;">2</span> Your Resume</h3>
+                    
+                    <!-- Drag drop upload -->
+                    <div id="drop-zone" style="border:2px dashed rgba(124,92,252,0.3);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:all 0.3s;background:rgba(124,92,252,0.03);" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondrop="dropFile(event)">
+                        <input type="file" id="file-input" name="resume_file" accept=".pdf,.docx,.doc,.txt" style="display:none;" onchange="fileSelected(this)">
+                        <div id="upload-icon" style="font-size:2rem;margin-bottom:8px;">📤</div>
+                        <div id="upload-text" style="font-size:0.85rem;font-weight:600;color:#94a3b8;">Drop your resume here or <span style="color:#7c5cfc;">click to browse</span></div>
+                        <div style="font-size:0.75rem;color:#64748b;margin-top:4px;">Supports PDF, DOCX, DOC, TXT</div>
+                    </div>
+
+                    <!-- OR divider -->
+                    <div style="display:flex;align-items:center;gap:12px;margin:16px 0;">
+                        <div style="flex:1;height:1px;background:rgba(255,255,255,0.06);"></div>
+                        <span style="font-size:0.75rem;color:#374151;font-weight:600;">OR</span>
+                        <div style="flex:1;height:1px;background:rgba(255,255,255,0.06);"></div>
+                    </div>
+
+                    <div>
+                        <label class="cf-label">Paste Resume Text</label>
+                        <textarea name="resume_text" class="cf-input" rows="5" placeholder="Alternatively, paste your resume content here..." style="min-height:120px;"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:0.95rem;" id="analyze-btn">
+                    <i class="fas fa-search"></i> Analyze ATS Score
+                </button>
+            </form>
+        </div>
+
+        <!-- Info panel -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+            <!-- Score scale -->
+            <div class="glass-card" style="border-radius:16px;padding:20px;">
+                <h3 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#e2e8f0;margin-bottom:16px;"><i class="fas fa-chart-bar" style="color:#7c5cfc;margin-right:6px;"></i> Score Scale</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+
+                    <div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(14,203,129,0.06);border:1px solid rgba(14,203,129,0.15);">
+                        <div style="width:40px;text-align:center;font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;color:#0ecb81;">80+</div>
+                        <div><div style="font-size:0.8rem;font-weight:600;color:#0ecb81;">Excellent</div><div style="font-size:0.7rem;color:#64748b;">Highly ATS-compatible</div></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);">
+                        <div style="width:40px;text-align:center;font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;color:#f59e0b;">60+</div>
+                        <div><div style="font-size:0.8rem;font-weight:600;color:#f59e0b;">Good</div><div style="font-size:0.7rem;color:#64748b;">Minor tweaks needed</div></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(240,68,68,0.06);border:1px solid rgba(240,68,68,0.15);">
+                        <div style="width:40px;text-align:center;font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;color:#f04444;">&lt;60</div>
+                        <div><div style="font-size:0.8rem;font-weight:600;color:#f04444;">Needs Work</div><div style="font-size:0.7rem;color:#64748b;">Major improvements</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- What we analyze -->
+            <div class="glass-card" style="border-radius:16px;padding:20px;">
+                <h3 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#e2e8f0;margin-bottom:14px;"><i class="fas fa-robot" style="color:#00d4ff;margin-right:6px;"></i> Analysis Includes</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Keyword Match Analysis</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Section Detection</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Format Quality Score</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Content Strength</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Action Verbs Check</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Missing Keywords Report</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;display:flex;align-items:center;gap:8px;"><i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.7rem;"></i> Improvement Suggestions</div>
+                </div>
+            </div>
+
+            <!-- Recent scans -->
+            {% if recent_reports %}
+            <div class="glass-card" style="border-radius:16px;padding:20px;">
+                <h3 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#e2e8f0;margin-bottom:14px;">Recent Scans</h3>
+                {% for r in recent_reports %}
+                <a href="{% url 'ats_results' r.pk %}" style="text-decoration:none;display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;margin-bottom:4px;transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='transparent'">
+                    <div style="width:30px;height:30px;border-radius:50%;background:{% if r.overall_score >= 80 %}rgba(14,203,129,0.2){% elif r.overall_score >= 60 %}rgba(245,158,11,0.2){% else %}rgba(240,68,68,0.2){% endif %};display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:0.7rem;color:{% if r.overall_score >= 80 %}#0ecb81{% elif r.overall_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">{{ r.overall_score }}</div>
+                    <div style="flex:1;min-width:0;"><div style="font-size:0.75rem;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ r.job_title|default:"Untitled" }}</div></div>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('ats-form').addEventListener('submit', function() {
+    const btn = document.getElementById('analyze-btn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+    btn.disabled = true;
+});
+
+function fileSelected(input) {
+    if (input.files[0]) {
+        const f = input.files[0];
+        document.getElementById('upload-icon').textContent = '✅';
+        document.getElementById('upload-text').innerHTML = `<span style="color:#0ecb81;font-weight:600;">${f.name}</span> <span style="color:#64748b;font-size:0.75rem;">(${(f.size/1024).toFixed(1)} KB)</span>`;
+        document.getElementById('drop-zone').style.borderColor = 'rgba(14,203,129,0.4)';
+    }
+}
+
+function dragOver(e) {
+    e.preventDefault();
+    document.getElementById('drop-zone').style.borderColor = 'rgba(124,92,252,0.6)';
+    document.getElementById('drop-zone').style.background = 'rgba(124,92,252,0.08)';
+}
+
+function dropFile(e) {
+    e.preventDefault();
+    const inp = document.getElementById('file-input');
+    inp.files = e.dataTransfer.files;
+    fileSelected(inp);
+}
+</script>
+{% endblock %}

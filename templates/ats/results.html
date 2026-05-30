@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% block title %}ATS Results — {{ report.overall_score }}/100{% endblock %}
+
+{% block content %}
+<div style="max-width:1100px;margin:0 auto;">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1 style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:#e2e8f0;">ATS Analysis Results</h1>
+      <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">
+        {% if report.job_title %}{{ report.job_title }}{% endif %}
+        {% if report.company_name %} @ {{ report.company_name }}{% endif %}
+        &nbsp;·&nbsp; {{ report.created_at|date:"M d, Y" }}
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{% url 'ats_analyzer' %}" style="padding:8px 16px;background:rgba(124,92,252,0.1);border:1px solid rgba(124,92,252,0.25);color:#a78bfa;border-radius:10px;font-size:0.8rem;font-weight:600;text-decoration:none;">
+        <i class="fas fa-plus" style="margin-right:6px;"></i>New Analysis
+      </a>
+      <a href="{% url 'regenerate_enhancement' report.pk %}" style="padding:8px 16px;background:rgba(14,203,129,0.1);border:1px solid rgba(14,203,129,0.25);color:#34d399;border-radius:10px;font-size:0.8rem;font-weight:600;text-decoration:none;">
+        <i class="fas fa-sync-alt" style="margin-right:6px;"></i>Regenerate AI Tips
+      </a>
+    </div>
+  </div>
+
+  <!-- Score Hero -->
+  <div class="glass-card" style="border-radius:20px;padding:28px;margin-bottom:20px;background:linear-gradient(135deg,rgba(124,92,252,0.08),rgba(0,212,255,0.05));border:1px solid rgba(124,92,252,0.2);">
+    <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap;">
+      <div style="position:relative;width:130px;height:130px;flex-shrink:0;">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+          <circle cx="65" cy="65" r="54" fill="none"
+            stroke="{% if report.overall_score >= 80 %}#0ecb81{% elif report.overall_score >= 60 %}#f59e0b{% else %}#f04444{% endif %}"
+            stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="339.3"
+            stroke-dashoffset="{{ 339.3|floatformat:0 }}"
+            transform="rotate(-90 65 65)"
+            style="transition:stroke-dashoffset 1.5s ease;"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <span style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:900;color:{% if report.overall_score >= 80 %}#0ecb81{% elif report.overall_score >= 60 %}#f59e0b{% else %}#f04444{% endif %};">{{ report.overall_score }}</span>
+          <span style="font-size:0.65rem;color:#64748b;font-weight:600;">/100</span>
+        </div>
+      </div>
+      <div style="flex:1;min-width:200px;">
+        <div style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:#e2e8f0;margin-bottom:4px;">{{ report.score_label }}</div>
+        <div style="color:#94a3b8;font-size:0.85rem;margin-bottom:16px;">{{ report.keyword_match_percentage|floatformat:0 }}% keyword match &nbsp;·&nbsp; {{ report.word_count }} words</div>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;">
+          {% for label, val in report.score_breakdown.items %}
+          <div>
+            <div style="font-size:0.68rem;color:#64748b;font-weight:600;text-transform:uppercase;">{{ label }}</div>
+            <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:#e2e8f0;">{{ val }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score bars -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:20px;">
+    <div class="glass-card" style="border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:0.78rem;color:#94a3b8;font-weight:600;"><i class="fas fa-key" style="color:#7c5cfc;margin-right:6px;"></i>Keywords</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;color:#7c5cfc;">{{ report.keyword_score }}/100</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:4px;"><div style="height:100%;width:{{ report.keyword_score }}%;background:#7c5cfc;border-radius:4px;"></div></div>
+    </div>
+    <div class="glass-card" style="border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:0.78rem;color:#94a3b8;font-weight:600;"><i class="fas fa-pen-nib" style="color:#0ecb81;margin-right:6px;"></i>Content</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;color:#0ecb81;">{{ report.content_score }}/100</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:4px;"><div style="height:100%;width:{{ report.content_score }}%;background:#0ecb81;border-radius:4px;"></div></div>
+    </div>
+    <div class="glass-card" style="border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:0.78rem;color:#94a3b8;font-weight:600;"><i class="fas fa-list-check" style="color:#00d4ff;margin-right:6px;"></i>Sections</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;color:#00d4ff;">{{ report.readability_score }}/100</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:4px;"><div style="height:100%;width:{{ report.readability_score }}%;background:#00d4ff;border-radius:4px;"></div></div>
+    </div>
+    <div class="glass-card" style="border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:0.78rem;color:#94a3b8;font-weight:600;"><i class="fas fa-paint-brush" style="color:#f59e0b;margin-right:6px;"></i>Format</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;color:#f59e0b;">{{ report.format_score }}/100</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:4px;"><div style="height:100%;width:{{ report.format_score }}%;background:#f59e0b;border-radius:4px;"></div></div>
+    </div>
+  </div>
+
+  <!-- Keywords -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+    <div class="glass-card" style="border-radius:16px;padding:20px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#0ecb81;margin-bottom:14px;"><i class="fas fa-check-circle" style="margin-right:6px;"></i>Matched ({{ report.matched_keywords|length }})</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        {% for kw in report.matched_keywords|slice:":20" %}
+        <span style="padding:3px 10px;background:rgba(14,203,129,0.1);border:1px solid rgba(14,203,129,0.25);border-radius:100px;font-size:0.72rem;color:#34d399;font-weight:500;">{{ kw }}</span>
+        {% empty %}<span style="color:#64748b;font-size:0.82rem;">No matches yet</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="glass-card" style="border-radius:16px;padding:20px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#f04444;margin-bottom:14px;"><i class="fas fa-times-circle" style="margin-right:6px;"></i>Missing ({{ report.missing_keywords|length }})</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        {% for kw in report.missing_keywords|slice:":20" %}
+        <span style="padding:3px 10px;background:rgba(240,68,68,0.08);border:1px solid rgba(240,68,68,0.25);border-radius:100px;font-size:0.72rem;color:#f87171;font-weight:500;">{{ kw }}</span>
+        {% empty %}<span style="color:#64748b;font-size:0.82rem;">No critical keywords missing!</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Resume Fix Plan -->
+  {% if enhancement and enhancement.ai_resume_fixes %}
+  <div class="glass-card" style="border-radius:20px;padding:24px;margin-bottom:20px;border:1px solid rgba(124,92,252,0.2);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <h2 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:#e2e8f0;">
+        <i class="fas fa-robot" style="color:#7c5cfc;margin-right:8px;"></i>AI Resume Fix Plan
+      </h2>
+      <span style="font-size:0.75rem;color:#a78bfa;background:rgba(124,92,252,0.08);padding:4px 12px;border-radius:100px;border:1px solid rgba(124,92,252,0.15);">{{ enhancement.ai_resume_fixes|length }} fixes</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      {% for fix in enhancement.ai_resume_fixes %}
+      <div style="border-radius:14px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+        <div style="padding:12px 18px;background:rgba(255,255,255,0.03);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span style="padding:3px 10px;border-radius:100px;font-size:0.68rem;font-weight:700;
+            {% if fix.priority == 'HIGH' %}background:rgba(240,68,68,0.12);color:#f87171;border:1px solid rgba(240,68,68,0.25);
+            {% elif fix.priority == 'MEDIUM' %}background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.25);
+            {% else %}background:rgba(14,203,129,0.1);color:#34d399;border:1px solid rgba(14,203,129,0.2);{% endif %}">
+            {{ fix.priority }}
+          </span>
+          <span style="font-weight:700;color:#e2e8f0;font-size:0.9rem;">{{ fix.section }}</span>
+          {% if fix.impact %}<span style="margin-left:auto;font-size:0.72rem;color:#0ecb81;font-weight:600;">{{ fix.impact }}</span>{% endif %}
+        </div>
+        <div style="padding:16px 18px;">
+          <div style="margin-bottom:10px;">
+            <span style="font-size:0.7rem;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:0.5px;">Problem</span>
+            <p style="color:#94a3b8;font-size:0.84rem;margin-top:4px;line-height:1.5;">{{ fix.issue }}</p>
+          </div>
+          <div style="margin-bottom:{% if fix.example %}10px{% else %}0{% endif %};">
+            <span style="font-size:0.7rem;font-weight:700;color:#0ecb81;text-transform:uppercase;letter-spacing:0.5px;">How to Fix</span>
+            <p style="color:#e2e8f0;font-size:0.84rem;margin-top:4px;line-height:1.5;">{{ fix.fix }}</p>
+          </div>
+          {% if fix.example %}
+          <div style="background:rgba(0,0,0,0.25);border-radius:10px;padding:12px 14px;border-left:3px solid #7c5cfc;">
+            <span style="font-size:0.68rem;font-weight:700;color:#7c5cfc;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px;"><i class="fas fa-lightbulb" style="margin-right:4px;"></i>Example</span>
+            <pre style="color:#a78bfa;font-size:0.78rem;white-space:pre-wrap;font-family:'JetBrains Mono',monospace;line-height:1.6;margin:0;">{{ fix.example }}</pre>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- AI Rewritten Summary -->
+  {% if enhancement and enhancement.ai_rewritten_summary %}
+  <div class="glass-card" style="border-radius:16px;padding:20px;margin-bottom:20px;border:1px solid rgba(0,212,255,0.2);">
+    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#00d4ff;margin-bottom:12px;">
+      <i class="fas fa-magic" style="margin-right:6px;"></i>AI-Rewritten Professional Summary
+    </h3>
+    <p style="color:#e2e8f0;font-size:0.88rem;line-height:1.7;background:rgba(0,212,255,0.04);padding:14px;border-radius:10px;border:1px solid rgba(0,212,255,0.1);">{{ enhancement.ai_rewritten_summary }}</p>
+    <button onclick="navigator.clipboard.writeText(this.dataset.text);this.innerHTML='<i class=\'fas fa-check\' style=\'margin-right:4px;\'></i>Copied!';setTimeout(()=>this.innerHTML='<i class=\'fas fa-copy\' style=\'margin-right:4px;\'></i>Copy Summary',2000)"
+      data-text="{{ enhancement.ai_rewritten_summary|escapejs }}"
+      style="margin-top:10px;padding:6px 14px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);color:#00d4ff;border-radius:8px;font-size:0.78rem;cursor:pointer;">
+      <i class="fas fa-copy" style="margin-right:4px;"></i>Copy Summary
+    </button>
+  </div>
+  {% endif %}
+
+  <!-- Keyword Usage Tips -->
+  {% if enhancement and enhancement.ai_missing_keywords_usage %}
+  <div class="glass-card" style="border-radius:16px;padding:20px;margin-bottom:20px;">
+    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#f59e0b;margin-bottom:14px;">
+      <i class="fas fa-key" style="margin-right:6px;"></i>How to Use Missing Keywords
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;">
+      {% for tip in enhancement.ai_missing_keywords_usage %}
+      <div style="padding:12px 14px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:10px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="padding:2px 8px;background:rgba(245,158,11,0.15);color:#fbbf24;border-radius:6px;font-size:0.72rem;font-weight:700;font-family:'JetBrains Mono',monospace;">{{ tip.keyword }}</span>
+          <span style="font-size:0.7rem;color:#64748b;">→ {{ tip.where }}</span>
+        </div>
+        <p style="color:#94a3b8;font-size:0.78rem;line-height:1.5;font-style:italic;">"{{ tip.example }}"</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- YouTube Resources -->
+  {% if enhancement and enhancement.youtube_resources %}
+  <div class="glass-card" style="border-radius:20px;padding:24px;margin-bottom:20px;border:1px solid rgba(255,80,80,0.15);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="width:38px;height:38px;background:#ff0000;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 15px rgba(255,0,0,0.3);">
+        <i class="fab fa-youtube" style="color:white;font-size:1.1rem;"></i>
+      </div>
+      <div>
+        <h2 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;color:#e2e8f0;">Recommended Learning Videos</h2>
+        <p style="color:#64748b;font-size:0.76rem;margin-top:2px;">Curated YouTube resources to close your skill gaps</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">
+      {% for video in enhancement.youtube_resources %}
+      <a href="{{ video.url }}" target="_blank" rel="noopener"
+         style="text-decoration:none;border-radius:14px;border:1px solid rgba(255,255,255,0.07);overflow:hidden;background:rgba(255,255,255,0.02);display:block;transition:all 0.2s;"
+         onmouseover="this.style.borderColor='rgba(255,0,0,0.35)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.borderColor='rgba(255,255,255,0.07)';this.style.transform='translateY(0)'">
+        <div style="height:85px;background:linear-gradient(135deg,#1a0505,#300a0a);display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="width:42px;height:42px;background:#ff0000;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(255,0,0,0.5);">
+            <i class="fas fa-play" style="color:white;font-size:0.9rem;margin-left:3px;"></i>
+          </div>
+          <div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);padding:2px 7px;border-radius:4px;font-size:0.62rem;color:#aaa;">YouTube</div>
+        </div>
+        <div style="padding:12px 14px;">
+          <div style="font-size:0.82rem;font-weight:600;color:#e2e8f0;line-height:1.4;margin-bottom:4px;">{{ video.title }}</div>
+          <div style="font-size:0.72rem;color:#7c5cfc;font-weight:500;margin-bottom:8px;">{{ video.channel }}</div>
+          <div style="font-size:0.73rem;color:#64748b;line-height:1.4;display:flex;gap:6px;">
+            <i class="fas fa-bullseye" style="color:#f59e0b;font-size:0.65rem;margin-top:2px;flex-shrink:0;"></i>
+            {{ video.reason }}
+          </div>
+          <div style="margin-top:10px;color:#ff6b6b;font-size:0.74rem;font-weight:600;">
+            <i class="fas fa-external-link-alt" style="font-size:0.65rem;margin-right:4px;"></i>Watch on YouTube →
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    <p style="margin-top:14px;font-size:0.72rem;color:#475569;text-align:center;">
+      <i class="fas fa-info-circle" style="margin-right:4px;"></i>Links open YouTube search — select the most relevant video for your role
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- Strengths -->
+  {% if report.strengths %}
+  <div class="glass-card" style="border-radius:16px;padding:20px;margin-bottom:20px;">
+    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#0ecb81;margin-bottom:12px;"><i class="fas fa-star" style="margin-right:6px;"></i>Resume Strengths</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for strength in report.strengths %}
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(14,203,129,0.05);border-radius:8px;border:1px solid rgba(14,203,129,0.12);">
+        <i class="fas fa-check-circle" style="color:#0ecb81;font-size:0.8rem;flex-shrink:0;"></i>
+        <span style="font-size:0.84rem;color:#94a3b8;">{{ strength }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Missing Sections -->
+  {% if report.missing_sections %}
+  <div class="glass-card" style="border-radius:16px;padding:20px;margin-bottom:20px;">
+    <h3 style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#f04444;margin-bottom:12px;"><i class="fas fa-exclamation-triangle" style="margin-right:6px;"></i>Missing Sections</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      {% for section in report.missing_sections %}
+      <span style="padding:6px 14px;background:rgba(240,68,68,0.08);border:1px solid rgba(240,68,68,0.2);border-radius:8px;font-size:0.82rem;color:#f87171;">
+        <i class="fas fa-times" style="margin-right:4px;font-size:0.7rem;"></i>{{ section }}
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

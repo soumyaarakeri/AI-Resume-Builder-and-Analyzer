@@ -1,0 +1,81 @@
+<div style="display:flex;width:794px;min-height:1123px;font-family:'Segoe UI',sans-serif;background:#fff;">
+  <!-- DARK SIDEBAR -->
+  <div style="width:255px;flex-shrink:0;background:{{ resume.accent_color }};color:#fff;padding:36px 22px;">
+    {% if resume.photo %}<div style="text-align:center;margin-bottom:20px;"><img src="{{ resume.photo.url }}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,0.5);"></div>{% endif %}
+    <h1 style="font-size:1.3rem;font-weight:800;line-height:1.2;margin-bottom:4px;">{{ resume.full_name|default:"Your Name" }}</h1>
+    {% if resume.domain %}<p style="font-size:0.65rem;opacity:0.75;text-transform:uppercase;letter-spacing:2px;margin-bottom:22px;">{{ resume.get_domain_display }}</p>{% endif %}
+
+    <div style="margin-bottom:20px;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:9px;">Contact</p>
+      {% if resume.email %}<p style="font-size:0.7rem;margin-bottom:6px;opacity:0.9;word-break:break-all;">✉ <a href="mailto:{{ resume.email }}" style="color:inherit;text-decoration:none;">{{ resume.email }}</a></p>{% endif %}
+      {% if resume.phone %}<p style="font-size:0.7rem;margin-bottom:6px;opacity:0.9;">📞 <a href="tel:{{ resume.phone }}" style="color:inherit;text-decoration:none;">{{ resume.phone }}</a></p>{% endif %}
+      {% if resume.location %}<p style="font-size:0.7rem;margin-bottom:6px;opacity:0.9;">📍 <a href="https://maps.google.com/?q={{ resume.location }}" target="_blank" style="color:inherit;text-decoration:none;">{{ resume.location }}</a></p>{% endif %}
+      {% if resume.linkedin_url %}<p style="font-size:0.7rem;margin-bottom:6px;opacity:0.9;">🔗 <a href="{{ resume.linkedin_url }}" target="_blank" style="color:inherit;text-decoration:none;">LinkedIn</a></p>{% endif %}
+      {% if resume.github_url %}<p style="font-size:0.7rem;margin-bottom:6px;opacity:0.9;">💻 <a href="{{ resume.github_url }}" target="_blank" style="color:inherit;text-decoration:none;">GitHub</a></p>{% endif %}
+      {% if resume.portfolio_url %}<p style="font-size:0.7rem;opacity:0.9;">🌐 <a href="{{ resume.portfolio_url }}" target="_blank" style="color:inherit;text-decoration:none;">Portfolio</a></p>{% endif %}
+    </div>
+
+    {% if resume.skills_list %}
+    <div style="margin-bottom:20px;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:9px;">Skills</p>
+      {% for skill in resume.skills_list %}<span style="display:inline-block;font-size:0.65rem;padding:3px 8px;background:rgba(255,255,255,0.18);border-radius:3px;margin:2px 2px 2px 0;">{{ skill }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.languages_json %}
+    <div style="margin-bottom:20px;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:9px;">Languages</p>
+      {% for lang in resume.languages_json %}<div style="display:flex;justify-content:space-between;font-size:0.7rem;margin-bottom:5px;opacity:0.9;"><span>{{ lang.language }}</span><span style="opacity:0.65;font-size:0.62rem;">{{ lang.proficiency }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.education_json %}
+    <div style="margin-bottom:20px;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:9px;">Education</p>
+      {% for edu in resume.education_json %}<div style="margin-bottom:10px;"><p style="font-size:0.75rem;font-weight:600;">{{ edu.degree }}</p>{% if edu.field_of_study %}<p style="font-size:0.67rem;opacity:0.8;">{{ edu.field_of_study }}</p>{% endif %}<p style="font-size:0.67rem;opacity:0.72;">{{ edu.institution }}</p><p style="font-size:0.63rem;opacity:0.6;">{{ edu.start_date }}{% if edu.end_date %} – {{ edu.end_date }}{% endif %}{% if edu.gpa %} · GPA {{ edu.gpa }}{% endif %}</p></div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.certifications_json %}
+    <div>
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:0.6;margin-bottom:9px;">Certifications</p>
+      {% for cert in resume.certifications_json %}<div style="margin-bottom:8px;"><p style="font-size:0.7rem;font-weight:600;">{{ cert.name }}</p><p style="font-size:0.63rem;opacity:0.7;">{{ cert.issuer }}{% if cert.date %} · {{ cert.date }}{% endif %}</p></div>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- MAIN -->
+  <div style="flex:1;padding:36px 30px;color:#1e293b;">
+    {% if resume.professional_summary %}
+    <div style="margin-bottom:24px;padding:14px 16px;background:#f8fafc;border-left:4px solid {{ resume.accent_color }};border-radius:0 6px 6px 0;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:{{ resume.accent_color }};margin-bottom:5px;">Summary</p>
+      <p style="font-size:0.8rem;line-height:1.75;color:#374151;">{{ resume.professional_summary }}</p>
+    </div>
+    {% endif %}
+
+    {% if resume.work_experience_json %}
+    <div style="margin-bottom:24px;">
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:{{ resume.accent_color }};margin-bottom:13px;">Experience</p>
+      {% for exp in resume.work_experience_json %}
+      <div style="margin-bottom:16px;padding-left:14px;border-left:2px solid {{ resume.accent_color }};">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;"><strong style="font-size:0.9rem;color:#0f172a;">{{ exp.title }}</strong><span style="font-size:0.67rem;color:#94a3b8;white-space:nowrap;margin-left:8px;">{{ exp.start_date }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date }}{% endif %}</span></div>
+        <p style="font-size:0.75rem;color:{{ resume.accent_color }};font-weight:600;margin-bottom:5px;">{{ exp.company }}{% if exp.location %} · {{ exp.location }}{% endif %}</p>
+        {% if exp.bullets %}<ul style="list-style:none;padding:0;margin:0;">{% for b in exp.bullets %}<li style="font-size:0.77rem;color:#374151;padding:2px 0 2px 12px;position:relative;line-height:1.55;"><span style="position:absolute;left:0;color:{{ resume.accent_color }};">›</span>{{ b }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.projects_json %}
+    <div>
+      <p style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:{{ resume.accent_color }};margin-bottom:13px;">Projects</p>
+      {% for proj in resume.projects_json %}
+      <div style="margin-bottom:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><strong style="font-size:0.85rem;color:#0f172a;">{{ proj.name }}</strong>{% if proj.technologies %}<span style="font-size:0.62rem;color:#fff;background:{{ resume.accent_color }};padding:2px 8px;border-radius:20px;">{{ proj.technologies }}</span>{% endif %}</div>
+        {% if proj.description %}<p style="font-size:0.75rem;color:#374151;line-height:1.5;">{{ proj.description }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>

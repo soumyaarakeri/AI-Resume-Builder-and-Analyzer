@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% load resume_extras %}
+{% block title %}Choose Your Template — CareerForge{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── grid ── */
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+/* ── card ── */
+.tmpl-card {
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.07);
+  background: rgba(18,18,31,0.65);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .22s, border-color .22s, box-shadow .22s;
+}
+.tmpl-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,255,255,0.22);
+  box-shadow: 0 20px 48px rgba(0,0,0,.45);
+}
+.tmpl-card.selected {
+  border-color: #0ecb81 !important;
+  box-shadow: 0 0 0 1px #0ecb81, 0 20px 48px rgba(0,0,0,.45);
+}
+
+/* ── live preview window ── */
+.preview-window {
+  height: 196px;
+  overflow: hidden;
+  position: relative;
+  background: #f1f5f9;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  cursor: default;
+}
+/* Scale a 900px resume design down to fit the 290px card */
+.preview-scaler {
+  position: absolute;
+  top: 0; left: 0;
+  width: 900px;
+  transform: scale(0.322);
+  transform-origin: top left;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1.4;
+}
+
+/* selected tick */
+.tick-badge {
+  display: none;
+  position: absolute;
+  top: 10px; left: 10px;
+  width: 26px; height: 26px;
+  background: #0ecb81;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 2px 8px rgba(14,203,129,.45);
+  font-size: 11px;
+  color: white;
+  font-weight: 700;
+}
+.tmpl-card.selected .tick-badge { display: flex; }
+
+/* ── domain filter pills ── */
+.dpill {
+  padding: 6px 16px;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  color: #64748b;
+  font-size: .77rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .18s;
+  white-space: nowrap;
+}
+.dpill:hover, .dpill.active {
+  background: rgba(124,92,252,.15);
+  border-color: rgba(124,92,252,.4);
+  color: #a78bfa;
+}
+
+/* ── color swatch ── */
+.cswatch {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform .15s, border-color .15s;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.cswatch:hover { transform: scale(1.25); }
+.cswatch.on { border-color: white; transform: scale(1.25); }
+
+/* ── sticky action bar ── */
+#abar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(8,8,18,0.97);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 300;
+  transform: translateY(100%);
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+#abar.show { transform: translateY(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1320px;margin:0 auto;padding-bottom:96px;">
+
+  <!-- header -->
+  <div style="text-align:center;margin-bottom:36px;">
+    <h1 style="font-family:'Syne',sans-serif;font-size:2.1rem;font-weight:900;color:#e2e8f0;margin-bottom:8px;">
+      Choose Your
+      <span style="background:linear-gradient(135deg,#7c5cfc,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Template</span>
+    </h1>
+    <p style="color:#64748b;font-size:.875rem;">
+      Each card shows a live preview — hover to explore, click to select.
+      Your PDF will look exactly like this.
+    </p>
+    {% if resume %}
+    <div style="margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:5px 16px;background:rgba(124,92,252,.1);border:1px solid rgba(124,92,252,.22);border-radius:100px;font-size:.78rem;color:#a78bfa;">
+      <i class="fas fa-file-alt"></i> Changing template for: <strong>{{ resume.title }}</strong>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- domain filters -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:28px;">
+    <button class="dpill active" onclick="filterDomain('all',this)">All</button>
+    {% for dk, dl in domain_labels.items %}
+    <button class="dpill" onclick="filterDomain('{{ dk }}',this)">{{ dl }}</button>
+    {% endfor %}
+  </div>
+
+  <!-- grid -->
+  <div class="picker-grid" id="grid">
+    {% for key, tmpl in all_templates.items %}
+    <div class="tmpl-card"
+         data-key="{{ key }}"
+         data-domains="{{ tmpl.domains|join:',' }}"
+         onclick="pickTemplate('{{ key }}','{{ tmpl.default_theme }}')">
+
+      <div class="tick-badge">&#10003;</div>
+
+      <!-- scaled live preview -->
+      <div class="preview-window">
+        <div class="preview-scaler">
+          {% if key == 'tech_modern' %}{% include 'resumes/partials/previews/tech_modern_preview.html' %}
+          {% elif key == 'tech_minimal' %}{% include 'resumes/partials/previews/tech_minimal_preview.html' %}
+          {% elif key == 'data_science' %}{% include 'resumes/partials/previews/data_science_preview.html' %}
+          {% elif key == 'devops_cloud' %}{% include 'resumes/partials/previews/devops_cloud_preview.html' %}
+          {% elif key == 'finance_executive' %}{% include 'resumes/partials/previews/finance_executive_preview.html' %}
+          {% elif key == 'mba_consulting' %}{% include 'resumes/partials/previews/mba_consulting_preview.html' %}
+          {% elif key == 'startup_growth' %}{% include 'resumes/partials/previews/startup_growth_preview.html' %}
+          {% elif key == 'creative_portfolio' %}{% include 'resumes/partials/previews/creative_portfolio_preview.html' %}
+          {% elif key == 'marketing_digital' %}{% include 'resumes/partials/previews/marketing_digital_preview.html' %}
+          {% elif key == 'healthcare_clinical' %}{% include 'resumes/partials/previews/healthcare_clinical_preview.html' %}
+          {% elif key == 'academic_research' %}{% include 'resumes/partials/previews/academic_research_preview.html' %}
+          {% elif key == 'executive_premium' %}{% include 'resumes/partials/previews/executive_premium_preview.html' %}
+          {% else %}{% include 'resumes/partials/previews/classic_professional_preview.html' %}
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- card meta -->
+      <div style="padding:14px 16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <h3 style="font-family:'Syne',sans-serif;font-size:.92rem;font-weight:700;color:#e2e8f0;">{{ tmpl.label }}</h3>
+          <span style="font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:100px;background:{{ tmpl.preview_color }}1a;border:1px solid {{ tmpl.preview_color }}30;color:{{ tmpl.preview_color }};">{{ tmpl.layout|title }}</span>
+        </div>
+        <p style="color:#64748b;font-size:.73rem;line-height:1.5;margin-bottom:9px;">{{ tmpl.description }}</p>
+
+        <!-- tags -->
+        <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:10px;">
+          {% for tag in tmpl.tags %}
+          <span style="padding:2px 7px;background:{{ tmpl.preview_color }}0e;border:1px solid {{ tmpl.preview_color }}22;border-radius:100px;font-size:.62rem;color:{{ tmpl.preview_color }};font-weight:500;">{{ tag }}</span>
+          {% endfor %}
+        </div>
+
+        <!-- colour swatches -->
+        <div style="display:flex;align-items:center;gap:5px;">
+          <span style="font-size:.62rem;color:#475569;margin-right:2px;">Color:</span>
+          {% for tk in tmpl.themes %}
+          {% with th=all_themes|get_item:tk %}
+          {% if th %}
+          <span class="cswatch sw-{{ key }}-{{ tk }}"
+                style="background:{{ th.primary }};"
+                title="{{ th.label }}"
+                onclick="event.stopPropagation();pickTheme('{{ key }}','{{ tk }}','{{ th.primary }}')">
+          </span>
+          {% endif %}
+          {% endwith %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div><!-- /max-width -->
+
+<!-- sticky action bar -->
+<div id="abar">
+  <div style="min-width:0;">
+    <div id="bar-name" style="font-family:'Syne',sans-serif;font-weight:800;color:#e2e8f0;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <div id="bar-theme" style="font-size:.73rem;color:#64748b;margin-top:2px;"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+    <div id="bar-swatches" style="display:flex;gap:7px;align-items:center;"></div>
+    <a id="use-btn" href="#"
+       style="padding:10px 26px;background:linear-gradient(135deg,#7c5cfc,#00d4ff);color:white;border-radius:10px;font-weight:700;font-size:.88rem;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;">
+      <i class="fas fa-check-circle"></i> Use This Template
+    </a>
+  </div>
+</div>
+
+<script>
+const RESUME_PK   = '{{ resume_pk|default:"new" }}';
+const ALL_THEMES  = {{ theme_json|safe }};
+const ALL_TMPLS   = {{ template_json|safe }};
+
+let selKey   = null;
+let selTheme = null;
+
+function pickTemplate(key, themeKey) {
+  selKey = key;
+  selTheme = themeKey;
+  // card highlight
+  document.querySelectorAll('.tmpl-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector(`.tmpl-card[data-key="${key}"]`)?.classList.add('selected');
+  // swatch highlight
+  deselectSwatches(key);
+  document.querySelector(`.sw-${key}-${themeKey}`)?.classList.add('on');
+  refreshBar(key, themeKey);
+}
+
+function pickTheme(key, themeKey, color) {
+  selTheme = themeKey;
+  if (selKey !== key) { pickTemplate(key, themeKey); return; }
+  deselectSwatches(key);
+  document.querySelector(`.sw-${key}-${themeKey}`)?.classList.add('on');
+  refreshBar(key, themeKey);
+}
+
+function deselectSwatches(key) {
+  document.querySelectorAll(`[class*="sw-${key}-"]`).forEach(s => s.classList.remove('on'));
+}
+
+function refreshBar(key, themeKey) {
+  const tmpl  = ALL_TMPLS[key]  || {};
+  const theme = ALL_THEMES[themeKey] || {};
+  document.getElementById('bar-name').textContent  = tmpl.label  || key;
+  document.getElementById('bar-theme').textContent = (theme.label || themeKey) + ' color theme';
+
+  // rebuild swatches in bar
+  const bar = document.getElementById('bar-swatches');
+  bar.innerHTML = '';
+  (tmpl.themes || []).forEach(tk => {
+    const t = ALL_THEMES[tk];
+    if (!t) return;
+    const el = document.createElement('span');
+    el.className = 'cswatch' + (tk === themeKey ? ' on' : '');
+    el.style.background = t.primary;
+    el.title = t.label;
+    el.onclick = () => pickTheme(key, tk, t.primary);
+    bar.appendChild(el);
+  });
+
+  // update button URL
+  const base = RESUME_PK === 'new'
+    ? `/dashboard/resumes/new/?template=${key}&theme=${themeKey}`
+    : `/dashboard/resumes/${RESUME_PK}/template/?template=${key}&theme=${themeKey}`;
+  document.getElementById('use-btn').href = base;
+  document.getElementById('abar').classList.add('show');
+}
+
+function filterDomain(domain, btn) {
+  document.querySelectorAll('.dpill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tmpl-card').forEach(card => {
+    const doms = (card.dataset.domains || '').split(',');
+    card.style.display = (domain === 'all' || doms.includes(domain)) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

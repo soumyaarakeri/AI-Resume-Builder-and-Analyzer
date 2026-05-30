@@ -1,0 +1,90 @@
+/* CareerForge AI - Additional styles beyond Tailwind */
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #07070e; }
+::-webkit-scrollbar-thumb { background: rgba(124,92,252,0.35); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(124,92,252,0.6); }
+
+/* Animated gradient border */
+@keyframes borderRotate {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.gradient-border {
+  background: linear-gradient(135deg, #7c5cfc, #00d4ff, #0ecb81, #7c5cfc);
+  background-size: 300% 300%;
+  animation: borderRotate 4s ease infinite;
+  padding: 1px;
+  border-radius: 17px;
+}
+.gradient-border > * { border-radius: 16px; }
+
+/* Noise overlay for depth */
+.noise-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Chip/tag hover  */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 100px;
+  font-size: 0.72rem; font-weight: 600;
+  background: rgba(124,92,252,0.1);
+  border: 1px solid rgba(124,92,252,0.2);
+  color: #a78bfa; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.chip:hover { background: rgba(124,92,252,0.2); border-color: rgba(124,92,252,0.4); }
+
+/* Responsive sidebar */
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-100%); }
+  #main-content { margin-left: 0 !important; }
+  #sidebar.open { transform: translateX(0); }
+  #menu-btn { display: block !important; }
+}
+
+/* Score ring animation */
+.score-ring {
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.score-ring circle {
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Card hover lift */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(124,92,252,0.15);
+}
+
+/* Diff viewer */
+.diff-viewer { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; line-height: 1.6; }
+.diff-add    { background: rgba(14,203,129,0.08); color: #34d399; display: block; padding: 1px 8px; }
+.diff-remove { background: rgba(240,68,68,0.08);  color: #f87171;  display: block; padding: 1px 8px; }
+.diff-info   { color: #7c5cfc; display: block; padding: 1px 8px; }
+.diff-context{ color: #64748b; display: block; padding: 1px 8px; }
+
+/* Loading spinner */
+.spinner {
+  border: 2px solid rgba(124,92,252,0.2);
+  border-top-color: #7c5cfc;
+  border-radius: 50%;
+  width: 16px; height: 16px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PDF preview iframe */
+.pdf-preview { width: 100%; height: 600px; border: none; border-radius: 10px; }
